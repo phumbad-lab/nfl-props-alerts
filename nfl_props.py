@@ -25,19 +25,20 @@ Environment variables (secrets/variables in the GitHub repo):
   TEAMS               Optional filter, e.g. "DET,CHI" or "Lions,Bears". Empty = every game.
   BOOKS               Default "draftkings,fanduel"
   LOOKAHEAD_HOURS     Alert a game once it's this close to kickoff (default 6)
-  PRICE_MIN           Shortest price shown (default -500)
-  PRICE_MAX           Longest price shown (default -150)
+  PRICE_MIN           Anchors: shortest price, at the better of the two books (default -400)
+  PRICE_MAX           Anchors: longest price (default -150)
+  ANCHOR_HIT_MIN      Anchors: the player's record must be at least this % (default 85)
   EDGE                Minimum edge in percentage points (default 5)
   PRIOR_GAMES         How hard a record is pulled toward the price (default 10)
   MIN_GAMES           Fewest games a player needs to be judged (default 6)
-  MAX_LEGS            Most legs listed per game (default 6)
+  MAX_LEGS            Most anchors listed per batch (default 0 = all)
   MIN_CREDITS         Warn when Odds API credits drop below this (default 1000)
-  TICKETS             Tickets per batch of kickoffs (default 3), no player on two tickets
+  TICKETS             Auto tickets per batch of kickoffs (default 0 = off), no player on two
   TICKET_MIN          Shortest ticket payout, e.g. -200 or +100 (default any)
   LEG_HIT_MIN         Ticket legs need a record of at least this % (default 90)
   TICKET_LEG_MIN      Shortest price a ticket leg may have (default -800)
   TICKET_MAX          Longest ticket payout (default +300)
-  FUN_MIN             The fun ticket pays at least this (default +300); 0 = no fun ticket
+  FUN_MIN             A fun ticket paying at least this, e.g. 300 (default 0 = off)
   FUN_PRICE_MAX       Longest single-leg price allowed on the fun ticket (default +200)
   CHECK_MINUTES       Final ✅/❌ ticket check starts this long before kickoff (default 75)
   TOP_ONLY            "true" (default) = only each team's starting QB, lead RB, top three pass
@@ -88,20 +89,21 @@ SILENT = env("TELEGRAM_SILENT", "false").lower() in ("1", "true", "yes")
 TEAMS = [t.strip().lower() for t in env("TEAMS", "").split(",") if t.strip()]
 BOOKS = [b.strip().lower() for b in env("BOOKS", "draftkings,fanduel").split(",") if b.strip()]
 LOOKAHEAD_HOURS = float(env("LOOKAHEAD_HOURS", "6"))
-PRICE_MIN = int(env("PRICE_MIN", "-500"))
-PRICE_MAX = int(env("PRICE_MAX", "-150"))
+PRICE_MIN = int(env("PRICE_MIN", "-400"))  # anchors: shortest price (at the better book)
+PRICE_MAX = int(env("PRICE_MAX", "-150"))  # anchors: longest price
+ANCHOR_HIT_MIN = float(env("ANCHOR_HIT_MIN", "85")) / 100  # anchors: his record must be this or better
 EDGE = float(env("EDGE", "5")) / 100
 PRIOR_GAMES = float(env("PRIOR_GAMES", "10"))
 MIN_GAMES = int(env("MIN_GAMES", "6"))
-MAX_LEGS = int(env("MAX_LEGS", "6"))
+MAX_LEGS = int(env("MAX_LEGS", "0"))
 MIN_CREDITS = int(env("MIN_CREDITS", "1000"))
-TICKETS = int(env("TICKETS", "3"))
+TICKETS = int(env("TICKETS", "0"))  # owner Nov 29: he builds his own tickets from the anchors
 _tmin = env("TICKET_MIN", "any").lower()
 TICKET_MIN = None if _tmin in ("any", "none", "") else int(_tmin.lstrip("+"))  # None = any payout
 LEG_HIT_MIN = float(env("LEG_HIT_MIN", "90")) / 100  # ticket legs: his record must be at least this
 TICKET_LEG_MIN = int(env("TICKET_LEG_MIN", "-800"))  # shortest price a ticket leg may have
 TICKET_MAX = int(env("TICKET_MAX", "300").lstrip("+"))
-FUN_MIN = int(env("FUN_MIN", "300").lstrip("+"))
+FUN_MIN = int(env("FUN_MIN", "0").lstrip("+"))
 FUN_PRICE_MAX = int(env("FUN_PRICE_MAX", "200").lstrip("+"))
 TOP_ONLY = env("TOP_ONLY", "true").lower() in ("1", "true", "yes")
 INJURY_CONFIRM = timedelta(minutes=10)  # a new listing must hold this long (ESPN's feed blinks)
@@ -150,7 +152,8 @@ def show_team(abbr):
 
 PICK_FIELDS = ["date", "kickoff", "event_id", "game_id", "game", "player", "player_id", "team",
                "stat", "threshold", "book", "price", "needs", "hits", "games", "season_hits",
-               "season_games", "l5_hits", "est", "edge", "flags", "actual", "result", "skip"]
+               "season_games", "l5_hits", "est", "edge", "flags", "actual", "result", "skip",
+               "odds_name", "batch", "fd_price", "dk_price"]
 TICKET_FIELDS = ["date", "batch", "kickoff", "ticket", "book", "price", "win_est", "legs",
                  "actuals", "result"]
 
@@ -607,8 +610,9 @@ def judge(legs, logs, teams, spread_for, injuries, blocked, tops=None):
             continue
         leg = dict(rec, player_id=pid, stat=stat, threshold=threshold, book=book, price=price,
                    link=info.get("link"), needs=need, est=est, edge=edge, flags=flags,
-                   other={b: v["price"] for b, v in books.items() if b != book}, skip=skip)
-        k = (pid, stat)
+                   other={b: v["price"] for b, v in books.items() if b != book}, skip=skip,
+                   books=books, odds_name=odds_name)
+        k = (pid, stat, threshold)  # every qualifying line; anchors_from() keeps one per player
         target = skipped if skip else best
         if k not in target or leg["edge"] > target[k]["edge"]:
             target[k] = leg
@@ -721,6 +725,108 @@ def ticket_message(batch_label, n, kind, book, legs, dec, win, n_games):
     if n_games == 1:
         lines.append("Same game: the book prices it as a same-game parlay, so it pays less than this.")
     return "\n".join(lines)
+
+
+def anchors_from(legs):
+    """Owner Nov 29 ("keep the bar high for anchors"): record ≥ ANCHOR_HIT_MIN, price between
+    PRICE_MIN and PRICE_MAX at the better book, still EDGE under our estimate. One per player
+    (his best chance), best chance first."""
+    best = {}
+    for l in legs:
+        if not l["games"] or l["hits"] / l["games"] < ANCHOR_HIT_MIN:
+            continue
+        if not (PRICE_MIN <= l["price"] <= PRICE_MAX) or l["edge"] < EDGE:
+            continue
+        if l["player_id"] not in best or (l["est"], l["edge"]) > (best[l["player_id"]]["est"], best[l["player_id"]]["edge"]):
+            best[l["player_id"]] = l
+    return sorted(best.values(), key=lambda l: (-l["est"], -l["edge"]))
+
+
+def anchor_lines(i, l):
+    flags = (" " + " ".join(l["flags"])) if l["flags"] else ""
+    first = (f"{i}. {leg_title(l)} · {l['hits']}/{l['games']} · this yr {l['season_hits']}/{l['season_games']}"
+             f" · L5 {l['l5_hits']}/{l['l5_games']} · {pct(l['est'])}{flags}")
+    prices = []
+    for b in ("fanduel", "draftkings"):
+        info = l["books"].get(b)
+        if b in BOOKS and info:
+            prices.append(link(f"{BOOK_SHORT[b]} {info['price']:+d}", info.get("link")))
+    return first + "\n   " + " · ".join(prices)
+
+
+def leg_problem(l, logs, injuries, board):
+    """Why an anchor/ticket leg is no longer safe, or None. board = extract_legs() for its game."""
+    status = injuries.status(l["player_id"], l["name"], l["team"])
+    if status:
+        return f"listed {status.lower()}"
+    if blocked_teams(logs, (l["team"],), injuries):
+        return f"a key {show_team(l['team'])} player is listed hurt"
+    if board is not None and l.get("odds_name") and not any(
+            k[0] == l["odds_name"] and k[1] == l["stat"] for k in board):
+        return "line pulled, he may be out"
+    return None
+
+
+def final_check_anchors(state, picks, now, logs_cache, espn):
+    """From CHECK_MINUTES before each batch's first kickoff until it kicks off: re-pull the
+    anchors' lines and the injury lists. One ✅/❌ message per batch, then ❌ updates."""
+    pending = {}
+    for p in picks:
+        if p.get("result") or p.get("skip") or not p.get("batch"):
+            continue
+        ko = parse_iso(p["batch"])
+        if ko - timedelta(minutes=CHECK_MINUTES) <= now < parse_iso(p["kickoff"]):
+            pending.setdefault(p["batch"], []).append(p)
+    if not pending:
+        return
+    logs = logs_cache()
+    season = season_of(now)
+    nv, boards = {}, {}
+    checks = state.setdefault("anchor_checks", {})
+    for batch, rows in sorted(pending.items()):
+        rec = checks.setdefault(batch, {"sent": False, "bad": []})
+        rows = [r for r in rows if f"{r['player_id']}|{r['stat']}" not in rec["bad"]]
+        if not rows:
+            continue
+        markets = {}
+        for r in rows:
+            markets.setdefault(r["event_id"], set()).add(next(k for k, v in MARKETS.items() if v[0] == r["stat"]))
+        bad = []
+        for r in rows:
+            if r["event_id"] not in boards:
+                data, _ = api_get(f"/sports/{SPORT}/events/{r['event_id']}/odds", {
+                    "bookmakers": ",".join(BOOKS), "markets": ",".join(sorted(markets[r["event_id"]])),
+                    "oddsFormat": "american", "dateFormat": "iso"})
+                boards[r["event_id"]] = extract_legs(data) if data else None
+            week = r["game_id"].split("_")[1] if r.get("game_id", "").count("_") >= 3 else None
+            if week not in nv:
+                nv[week] = nflverse_injuries(season, int(week)) if week else {}
+            leg = {"player_id": r["player_id"], "name": r["player"], "team": r["team"],
+                   "stat": r["stat"], "odds_name": r.get("odds_name")}
+            why = leg_problem(leg, logs, Injuries(espn, nv[week]), boards[r["event_id"]])
+            if why:
+                bad.append((r, why))
+        label = fmt_time(batch, now)
+        def name(r):
+            return f"{last_name(r['player'])} ({show_team(r['team'])}) {r['threshold']}+ {STAT_WORDS[r['stat']]}"
+        if not rec["sent"]:
+            if not bad:
+                send_push(f"✅ {label} anchors: all {len(rows)} still good. Nobody's listed hurt and every line is up.")
+            else:
+                lines = [f"{label} anchors · final check"]
+                lines += [f"❌ {name(r)}: {why}" for r, why in bad]
+                good = len(rows) - len(bad)
+                if good:
+                    lines.append(f"✅ the other {good} are good")
+                lines.append("Swap those out, or cash out if they're on a ticket.")
+                send_push("\n".join(lines))
+            rec["sent"] = True
+        else:
+            for r, why in bad:
+                send_push(f"❌ {label} anchor {name(r)}: {why}. Cash out if it's on a ticket.")
+        rec["bad"] += [f"{r['player_id']}|{r['stat']}" for r, _ in bad]
+    cutoff = iso(now - timedelta(days=3))
+    state["anchor_checks"] = {k: v for k, v in checks.items() if k >= cutoff}
 
 
 def final_check(state, tickets, now, logs_cache, espn):
@@ -938,7 +1044,7 @@ def results_message(picks, tickets, day):
     wins = sum(p["result"] == "WIN" for p in rows)
     losses = sum(p["result"] == "LOSS" for p in rows)
     label = datetime.strptime(day, "%Y-%m-%d").strftime("%a %b %-d")
-    lines = [f"NFL results: {label} · {wins}-{losses}"]
+    lines = [f"NFL anchors: {label} · {wins}-{losses}"]
     for p in rows:
         mark = {"WIN": "✅", "LOSS": "❌"}.get(p["result"], "➖")
         words = STAT_WORDS[p["stat"]]
@@ -948,7 +1054,7 @@ def results_message(picks, tickets, day):
     if graded:
         w = sum(p["result"] == "WIN" for p in graded)
         expected = sum(float(p["est"]) for p in graded) / len(graded)
-        lines.append(f"Season: {w}-{len(graded) - w} ({pct(w / len(graded))}) · the numbers expected {pct(expected)}")
+        lines.append(f"Anchors season: {w}-{len(graded) - w} ({pct(w / len(graded))}) · the numbers expected {pct(expected)}")
     for label_, test in (("Skipped for injuries", lambda r: r != "not a top player"),
                          ("Skipped, not top players", lambda r: r == "not a top player")):
         rs = [p for p in skipped_rows if test(p["skip"])]
@@ -1010,6 +1116,7 @@ def run(state, now):
 
     # 2) final ✅/❌ check on tickets about to kick off
     espn = injury_book(state, now)  # every run, so blinks can be smoothed out
+    final_check_anchors(state, picks, now, lambda: logs_for(season_of(now)), espn)
     final_check(state, tickets, now, lambda: logs_for(season_of(now)), espn)
 
     # 3) find games to alert (listing events is free)
@@ -1072,40 +1179,55 @@ def run(state, now):
         for leg in pool:
             leg["game"] = ev["id"]
             leg["game_id"] = game.get("game_id", "")
-        shown = ranked[:MAX_LEGS]
-        title = f"{show_team(away)}@{show_team(home)} {fmt_time(ev['commence_time'], now)}"
-        if header_bits:
-            title += " · " + ", ".join(header_bits)
-        if shown:
-            body = "\n".join(leg_lines(l) for l in shown)
-        else:
-            body = "No legs beat their price in your range. Skip this one."
-        notes = [f"Skipped all {show_team(t)} legs (injury)" for t in sorted(blocked)]
-        n_players = len({l["player_id"] for l in skipped
-                         if l["team"] not in blocked and l["skip"].startswith("player listed")})
-        if n_players:
-            notes.append(f"Skipped {n_players} player{'s' if n_players > 1 else ''} listed hurt")
-        msg = f"{title}\n{body}" + ("\n" + " · ".join(notes) if notes else "")
+        anchors = anchors_from(ranked)
+        skipped_anchors = anchors_from(skipped)
+        blocked_note = [show_team(t) for t in sorted(blocked)]
         if unmatched:
             print(f"Not matched to game logs: {', '.join(sorted(unmatched))}")
-        print(f"Alerted {away}@{home}: {len(shown)} legs")
-        send_push(msg)
-        by_game.append({"kickoff": ev["commence_time"], "pool": pool})
-        state["alerted"][ev["id"]] = {"kickoff": ev["commence_time"], "legs": len(shown), "at": iso(now)}
-        day = parse_iso(ev["commence_time"]).astimezone(LOCAL_TZ).date().isoformat()
-        # A forced re-run replaces this game's earlier (ungraded) legs instead of doubling them.
-        picks[:] = [p for p in picks if p.get("result") or p["event_id"] != ev["id"]]
-        for l in shown + skipped:
-            picks.append({
-                "date": day, "kickoff": ev["commence_time"], "event_id": ev["id"],
-                "game_id": game.get("game_id", ""), "game": f"{away}@{home}", "player": l["name"],
-                "player_id": l["player_id"], "team": l["team"], "stat": l["stat"],
-                "threshold": l["threshold"], "book": BOOK_SHORT.get(l["book"], l["book"]),
-                "price": l["price"], "needs": f"{l['needs']:.3f}", "hits": l["hits"],
-                "games": l["games"], "season_hits": l["season_hits"],
-                "season_games": l["season_games"], "l5_hits": l["l5_hits"],
-                "est": f"{l['est']:.3f}", "edge": f"{l['edge']:.3f}", "flags": " ".join(l["flags"]),
-                "actual": "", "result": "", "skip": l.get("skip", "")})
+        print(f"{away}@{home}: {len(anchors)} anchors ({len(skipped_anchors)} skipped)")
+        by_game.append({"kickoff": ev["commence_time"], "pool": pool, "anchors": anchors,
+                        "skipped": skipped_anchors, "blocked": blocked_note, "event": ev,
+                        "game": game, "label": f"{show_team(away)}@{show_team(home)}"})
+        state["alerted"][ev["id"]] = {"kickoff": ev["commence_time"], "legs": len(anchors), "at": iso(now)}
+
+    for batch in batches(by_game):
+        kickoff = batch[0]["kickoff"]
+        label = fmt_time(kickoff, now)
+        all_anchors = sorted((l for g in batch for l in g["anchors"]), key=lambda l: (-l["est"], -l["edge"]))
+        shown = all_anchors[:MAX_LEGS] if MAX_LEGS else all_anchors
+        head = f"⚓ {label} anchors · {len(batch)} game{'s' if len(batch) > 1 else ''}"
+        if shown:
+            body = "\n".join(anchor_lines(i + 1, l) for i, l in enumerate(shown))
+        else:
+            body = "No anchors today. Nothing cleared the bar."
+        notes = []
+        blocked_all = sorted({t for g in batch for t in g["blocked"]})
+        if blocked_all:
+            notes.append("Skipped (injury): all " + ", ".join(blocked_all) + " legs")
+        hurt = len({l["player_id"] for g in batch for l in g["skipped"] if l["skip"].startswith("player listed")})
+        if hurt:
+            notes.append(f"{hurt} player{'s' if hurt > 1 else ''} listed hurt")
+        send_push(f"{head}\n{body}" + ("\n" + " · ".join(notes) if notes else ""))
+        state.setdefault("anchor_checks", {}).pop(kickoff, None)
+        for g in batch:
+            ev, game = g["event"], g["game"]
+            day = parse_iso(ev["commence_time"]).astimezone(LOCAL_TZ).date().isoformat()
+            # A forced re-run replaces this game's earlier (ungraded) legs instead of doubling them.
+            picks[:] = [p for p in picks if p.get("result") or p["event_id"] != ev["id"]]
+            for l in [a for a in shown if a in g["anchors"]] + g["skipped"]:
+                picks.append({
+                    "date": day, "kickoff": ev["commence_time"], "event_id": ev["id"],
+                    "game_id": game.get("game_id", ""), "game": g["label"], "player": l["name"],
+                    "player_id": l["player_id"], "team": l["team"], "stat": l["stat"],
+                    "threshold": l["threshold"], "book": BOOK_SHORT.get(l["book"], l["book"]),
+                    "price": l["price"], "needs": f"{l['needs']:.3f}", "hits": l["hits"],
+                    "games": l["games"], "season_hits": l["season_hits"],
+                    "season_games": l["season_games"], "l5_hits": l["l5_hits"],
+                    "est": f"{l['est']:.3f}", "edge": f"{l['edge']:.3f}", "flags": " ".join(l["flags"]),
+                    "actual": "", "result": "", "skip": l.get("skip", ""), "odds_name": l["odds_name"],
+                    "batch": kickoff,
+                    "fd_price": (l["books"].get("fanduel") or {}).get("price", ""),
+                    "dk_price": (l["books"].get("draftkings") or {}).get("price", "")})
         save_picks(picks)
 
     for batch in batches(by_game):
@@ -1114,7 +1236,6 @@ def run(state, now):
         pool = [l for g in batch for l in g["pool"]]
         made = build_tickets(pool, len(batch))
         if not made:
-            send_push(f"{label}: no tickets today. Not enough 90%+ legs that also beat their price.")
             continue
         n = 0
         day = parse_iso(kickoff).astimezone(LOCAL_TZ).date().isoformat()

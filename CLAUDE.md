@@ -16,6 +16,15 @@ Read this before changing anything. Keep it current.
 - A game with no alt lines posted yet isn't marked alerted; the next run tries again.
 - The bot commits `state.json`, `picks.csv` and `tickets.csv`. Never edit or commit them by hand.
 
+## Anchors (owner Nov 29, 1:45 PM — the main output now)
+- He compared with his shots bot: "my anchors… are mid-odds plays and I can add as many as I want and the hit rate is in that 88%+. I prioritize winning, but won't play odds that are less than -120 as it's pointless to play a 3 leg parlay for less than even money." Then: "let's go with anchors with a link to both FD and DK and I'll build the ticket how I want to. And let's grade anchors hitting. I want to keep the bar high for anchors. Same checks for injuries, top players only, well priced odds."
+- One message per batch of kickoffs (`batches()`, 90 min): `⚓ 1:00PM anchors · N games`, then every anchor (`MAX_LEGS` 0 = all), best estimate first, each with FD and DK prices linked to that book's slip (`anchor_lines()`), then a skipped-for-injury note. Per-game messages are gone.
+- Anchor (`anchors_from()`): top player, not skipped for injury, record ≥ `ANCHOR_HIT_MIN` (85%), best price `PRICE_MIN` (−400) to `PRICE_MAX` (−150), estimate ≥ needs + `EDGE`. Every qualifying line is considered (judge keys by player+stat+threshold); one per player, highest estimate.
+- Logged to picks.csv (non-skip rows = anchors; skip rows = would-be anchors skipped, graded for the "would have" lines) with `odds_name`, `batch` (batch's first kickoff), `fd_price`, `dk_price`.
+- `final_check_anchors()`: from `CHECK_MINUTES` before the batch's first kickoff until each game's kickoff, re-pulls the anchors' markets and runs `leg_problem()` (listed hurt / key teammate listed / no line left for him in that stat at either book). First pass: `✅ 1:00PM anchors: all N still good…` or a list of ❌ with "Swap those out, or cash out if they're on a ticket."; later passes only new ❌. `state['anchor_checks']`.
+- Results: `NFL anchors: <day> · W-L`, `Anchors season: … · the numbers expected …`, plus skipped lines.
+- Auto tickets (below) still exist but are **off** by default (`TICKETS` 0, `FUN_MIN` 0); their final check only runs if tickets exist.
+
 ## The model (v1, Nov 29 2026)
 - Markets: `player_receptions_alternate`, `player_reception_yds_alternate`, `player_rush_yds_alternate`, `player_rush_attempts_alternate`, `player_pass_yds_alternate`, `player_kicking_points_alternate`. Over only; point 29.5 → "30+".
 - Game logs: nflverse `stats_player_week_{season}.csv`, regular season, last season + this season. Kicking points = 3×FG made + PAT made. Every game the player has a stat row counts (in-game injuries count as misses; inactive games aren't in the file).
