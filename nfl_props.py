@@ -38,6 +38,8 @@ Environment variables (secrets/variables in the GitHub repo):
   FUN_MIN             The fun ticket pays at least this (default +300); 0 = no fun ticket
   FUN_PRICE_MAX       Longest single-leg price allowed on the fun ticket (default +200)
   CHECK_MINUTES       Final ✅/❌ ticket check starts this long before kickoff (default 75)
+  TOP_ONLY            "true" (default) = only each team's starting QB, lead RB, top three pass
+                      catchers and kicker (by use over the team's last 3 games)
   FORCE               "true" = alert the matching games now, even if far off or already sent
   TEST_PUSH           "true" = send a test message and stop
 """
@@ -96,6 +98,9 @@ TICKET_MIN = int(env("TICKET_MIN", "100").lstrip("+"))
 TICKET_MAX = int(env("TICKET_MAX", "300").lstrip("+"))
 FUN_MIN = int(env("FUN_MIN", "300").lstrip("+"))
 FUN_PRICE_MAX = int(env("FUN_PRICE_MAX", "200").lstrip("+"))
+TOP_ONLY = env("TOP_ONLY", "true").lower() in ("1", "true", "yes")
+INJURY_CONFIRM = timedelta(minutes=10)  # a new listing must hold this long (ESPN's feed blinks)
+INJURY_CLEAR = timedelta(minutes=30)    # and must be gone this long before he counts as off it
 CHECK_MINUTES = int(env("CHECK_MINUTES", "75"))  # final check starts this long before a batch
 BATCH_MINUTES = 90  # kickoffs this close together are one batch (1 PM, 4 PM, night)
 FORCE = env("FORCE", "false").lower() in ("1", "true", "yes")
@@ -443,6 +448,36 @@ def espn_injuries():
     return out
 
 
+def injury_book(state, now):
+    """ESPN's list, with blinks smoothed out (NHL lesson: its caches disagree, so players flicker
+    on and off). A new listing counts once it's been seen in fetches at least INJURY_CONFIRM
+    apart; a player counts as off the list only after INJURY_CLEAR without being seen in a good
+    fetch. Fetched every run (free)."""
+    book = state.setdefault("injury_book", {})  # "TEAM|namekey" -> {status, first, last}
+    feed = espn_injuries()
+    if feed is not None:
+        seeding = "injury_fetch" not in state  # very first look: nothing is news
+        for team, players in feed.items():
+            for key, status in players.items():
+                k = f"{team}|{key}"
+                if k not in book:
+                    book[k] = {"first": iso(now - INJURY_CONFIRM) if seeding else iso(now)}
+                book[k].update(status=status, last=iso(now))
+        state["injury_fetch"] = iso(now)
+    good = parse_iso(state["injury_fetch"]) if state.get("injury_fetch") else None
+    out = {}
+    for k, v in list(book.items()):
+        gone_for = (good - parse_iso(v["last"])) if good else timedelta(0)
+        if gone_for >= INJURY_CLEAR:
+            del book[k]  # off the list for good
+            continue
+        # confirmed = seen in good fetches at least INJURY_CONFIRM apart (one blink isn't enough)
+        if parse_iso(v["last"]) - parse_iso(v["first"]) >= INJURY_CONFIRM:
+            team, key = k.split("|", 1)
+            out.setdefault(team, {})[key] = v["status"]
+    return out
+
+
 def nflverse_injuries(season, week):
     """{player_id: status} from nflverse's weekly report (can lag a day)."""
     rows = fetch_csv(f"https://github.com/nflverse/nflverse-data/releases/download/injuries/injuries_{season}.csv",
@@ -491,6 +526,27 @@ def key_players(logs, team):
     return out
 
 
+def top_players(logs, team):
+    """Owner Nov 29 ("I like top players to play and hit… not secondary or third"): the team's
+    starting QB, lead RB, top three pass catchers (WR/TE by targets) and kicker, by use over the
+    team's last 3 games. Backtest (2026, ~80% lines from each player's own history): pass
+    catchers ranked 1-3 hit 2-4 pts under their history, 4th or lower 13 pts under (n=677);
+    RB1 4 under, RB2 7, RB3 8, RB4+ 15."""
+    rows = [r for r in logs.rows if r["team"] == team and r["_season"] == logs.season]
+    weeks = sorted({r["_week"] for r in rows})
+    last3 = set(weeks[-3:])
+    out = set()
+    for pos, col, n in ((("QB",), "attempts", 1), (("RB",), "carries", 1),
+                        (("WR", "TE"), "targets", 3), (("K",), "fg_att", 1)):
+        tot = {}
+        for r in rows:
+            if r["_week"] in last3 and r.get("position") in pos:
+                tot[r["player_id"]] = tot.get(r["player_id"], 0.0) + num(r.get(col)) + (
+                    num(r.get("pat_att")) if col == "fg_att" else 0)
+        out |= set(sorted(tot, key=lambda k: -tot[k])[:n])
+    return out
+
+
 def blocked_teams(logs, teams, injuries):
     """{team: 'QB'/'WR1'/'RB1'} for teams with a key player listed hurt (owner Nov 29: skip that
     team's legs, since its game logs come from games with him)."""
@@ -504,7 +560,7 @@ def blocked_teams(logs, teams, injuries):
 
 # ---------- picking legs ----------
 
-def judge(legs, logs, teams, spread_for, injuries, blocked):
+def judge(legs, logs, teams, spread_for, injuries, blocked, tops=None):
     """Score every line on the board; return the ones worth alerting, best first, the ticket
     pool, the players we couldn't match, and the legs skipped for injuries (kept for grading)."""
     best = {}  # (player_id, stat) -> best leg for that player/stat
@@ -520,6 +576,8 @@ def judge(legs, logs, teams, spread_for, injuries, blocked):
         status = injuries.status(pid, rec["name"], rec["team"])
         skip = ("player listed " + status.lower()) if status else (
             f"{blocked[rec['team']]} listed hurt" if rec["team"] in blocked else "")
+        if not skip and tops is not None and pid not in tops:
+            skip = "not a top player"
         if rec["games"] < MIN_GAMES:
             continue
         # best price across the books (the longest one pays more)
@@ -654,7 +712,7 @@ def ticket_message(batch_label, n, kind, book, legs, dec, win, n_games):
     return "\n".join(lines)
 
 
-def final_check(state, tickets, now, logs_cache):
+def final_check(state, tickets, now, logs_cache, espn):
     """About CHECK_MINUTES before each batch: re-pull the ticket legs' lines and the injury
     report. One ✅/❌ message per batch, then a ❌ update if a ticket goes bad before kickoff."""
     pending = {}
@@ -667,7 +725,6 @@ def final_check(state, tickets, now, logs_cache):
     if not pending:
         return
     logs = logs_cache()
-    espn = espn_injuries()
     nv = {}
     season = season_of(now)
     boards = {}  # event_id -> extract_legs()
@@ -881,10 +938,13 @@ def results_message(picks, tickets, day):
         w = sum(p["result"] == "WIN" for p in graded)
         expected = sum(float(p["est"]) for p in graded) / len(graded)
         lines.append(f"Season: {w}-{len(graded) - w} ({pct(w / len(graded))}) · the numbers expected {pct(expected)}")
-    if skipped_rows:
-        sw = sum(p["result"] == "WIN" for p in skipped_rows)
-        sl = sum(p["result"] == "LOSS" for p in skipped_rows)
-        lines.append(f"Skipped for injuries: {sw}-{sl} (would have)")
+    for label_, test in (("Skipped for injuries", lambda r: r != "not a top player"),
+                         ("Skipped, not top players", lambda r: r == "not a top player")):
+        rs = [p for p in skipped_rows if test(p["skip"])]
+        if rs:
+            sw = sum(p["result"] == "WIN" for p in rs)
+            sl = sum(p["result"] == "LOSS" for p in rs)
+            lines.append(f"{label_}: {sw}-{sl} (would have)")
     day_t = [t for t in tickets if t["date"] == day]
     if day_t:
         tw = sum(t["result"] == "WIN" for t in day_t)
@@ -938,7 +998,8 @@ def run(state, now):
     save_tickets(tickets)
 
     # 2) final ✅/❌ check on tickets about to kick off
-    final_check(state, tickets, now, lambda: logs_for(season_of(now)))
+    espn = injury_book(state, now)  # every run, so blinks can be smoothed out
+    final_check(state, tickets, now, lambda: logs_for(season_of(now)), espn)
 
     # 3) find games to alert (listing events is free)
     events, _ = api_get(f"/sports/{SPORT}/events", {"dateFormat": "iso"})
@@ -964,7 +1025,6 @@ def run(state, now):
     logs = logs_for(season)
     schedule = load_schedule()
     nv_by_week = {}
-    espn = espn_injuries()
     by_game, remaining = [], None
 
     for ev in sorted(todo, key=lambda e: e["commence_time"]):
@@ -996,7 +1056,8 @@ def run(state, now):
             nv_by_week[week] = nflverse_injuries(season, week)
         injuries = Injuries(espn, nv_by_week.get(week, {}))
         blocked = blocked_teams(logs, (home, away), injuries)
-        ranked, unmatched, pool, skipped = judge(legs, logs, {home, away}, spread_for, injuries, blocked)
+        tops = (top_players(logs, home) | top_players(logs, away)) if TOP_ONLY else None
+        ranked, unmatched, pool, skipped = judge(legs, logs, {home, away}, spread_for, injuries, blocked, tops)
         for leg in pool:
             leg["game"] = ev["id"]
             leg["game_id"] = game.get("game_id", "")
@@ -1009,7 +1070,8 @@ def run(state, now):
         else:
             body = "No legs beat their price in your range. Skip this one."
         notes = [f"Skipped all {show_team(t)} legs (injury)" for t in sorted(blocked)]
-        n_players = len({l["player_id"] for l in skipped if l["team"] not in blocked})
+        n_players = len({l["player_id"] for l in skipped
+                         if l["team"] not in blocked and l["skip"].startswith("player listed")})
         if n_players:
             notes.append(f"Skipped {n_players} player{'s' if n_players > 1 else ''} listed hurt")
         msg = f"{title}\n{body}" + ("\n" + " · ".join(notes) if notes else "")

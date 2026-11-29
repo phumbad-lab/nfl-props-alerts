@@ -60,6 +60,7 @@ jobs:
           FUN_MIN: ${{ vars.FUN_MIN }}
           FUN_PRICE_MAX: ${{ vars.FUN_PRICE_MAX }}
           CHECK_MINUTES: ${{ vars.CHECK_MINUTES }}
+          TOP_ONLY: ${{ vars.TOP_ONLY }}
 
       - name: Save alert state and picks
         if: ${{ !inputs.test_push }}

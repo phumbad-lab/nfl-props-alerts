@@ -17,6 +17,7 @@ Odunze (CHI) 25+ rec yds · FD -420
 - **First line:** the game, kickoff (Eastern), the favorite and spread, the total. Outdoor games say `outdoors (check wind)`. Wind of 15+ mph hurt passing legs a lot in the 2025–26 logs.
 - **Each leg:** last name, team, the line, and the best price between the two books. Tap the price to open that bet on your slip.
 - **Second line:** how often he cleared it. `25/26` = last season + this season, `this yr`, `L5` = last 5 games. Then **our estimate vs what the price needs**.
+- **Top players only.** Legs come only from each team's starting QB, lead running back, top three pass catchers and kicker (by how much they've been used the last 3 games). Backups and part-timers are left out: in 2026, a team's 4th-or-lower pass catcher fell 13 points short of his own record, versus 2–4 points for the top three.
 - **Injuries are handled for you.** Any player on the injury report (questionable or worse) is skipped. If a team's starting QB, top receiver or top running back is on it, all of that team's legs are skipped. The alert just says `Skipped all DET legs (injury)`.
 - `⚠️ big underdog` on passing and rushing legs when his team is getting 7+ points. In 2025–26, QB 175+ yards fell from 74% to 52% for big underdogs.
 - If nothing beats its price, you get `No legs beat their price in your range. Skip this one.`
@@ -121,6 +122,7 @@ From then on it runs on its own every 15 minutes.
 | `TICKET_MAX` | `300` | Longest ticket payout (+300) |
 | `FUN_MIN` | `300` | Fun ticket pays at least this; `0` = no fun ticket |
 | `FUN_PRICE_MAX` | `200` | Longest single leg allowed on the fun ticket (+200) |
+| `TOP_ONLY` | `true` | `false` = allow backups and part-timers too |
 | `CHECK_MINUTES` | `75` | When the final ✅/❌ check starts before kickoff |
 | `TELEGRAM_SILENT` | `false` | `true` = no sound |
 
