@@ -626,8 +626,8 @@ def leg_lines(leg):
     return first + "\n" + second
 
 
-def best_ticket(cands, n_games, lo, hi, used):
-    """Highest-win-chance ticket of 2-3 legs from one book, paying between lo and hi
+def best_ticket(cands, n_games, lo, hi, used, sizes=(2, 3)):
+    """Highest-win-chance ticket (sizes = how many legs) from one book, paying between lo and hi
     (decimal odds), with no player already on another ticket. Legs come from different games
     unless the batch is a single game."""
     best = None
@@ -636,8 +636,8 @@ def best_ticket(cands, n_games, lo, hi, used):
         if leg["player_id"] not in used:
             by_book.setdefault(leg["book"], []).append(leg)
     for book, legs in by_book.items():
-        legs = sorted(legs, key=lambda l: -l["est"])[:40]
-        for size in (2, 3):
+        legs = sorted(legs, key=lambda l: -l["est"])[:40 if max(sizes) <= 3 else 25]
+        for size in sizes:
             if 1 < n_games < size:
                 continue
             for combo in combinations(legs, size):
@@ -667,7 +667,8 @@ def build_tickets(pool, n_games):
         out.append(("regular",) + t[1:])
         used |= {l["player_id"] for l in t[2]}
     if FUN_MIN > 0:
-        t = best_ticket(pool, n_games, decimal(FUN_MIN), 1e9, used)
+        # Owner Nov 29: the fun ticket has 3 legs minimum (up to 4).
+        t = best_ticket(pool, n_games, decimal(FUN_MIN), 1e9, used, sizes=(3, 4))
         if t:
             out.append(("fun",) + t[1:])
     return out

@@ -49,7 +49,7 @@ After the game alerts, each **batch of kickoffs** (1 PM games, 4 PM games, a nig
 ➕ Add all to slip
 ```
 
-- Up to **3 tickets** paying **+100 to +300**, plus one **Fun ticket 🎲** paying **+300 or more**.
+- Up to **3 tickets** paying **+100 to +300**, plus one **Fun ticket 🎲** paying **+300 or more**, always **3–4 legs**.
 - **No player is on two tickets**, so one miss only sinks one ticket.
 - Each ticket is **2–3 legs from one book**, picked for the best chance to win first, then payout.
 - Legs come from **different games** (a single night game is the exception, and that ticket says it's same-game, which the book pays less on).
