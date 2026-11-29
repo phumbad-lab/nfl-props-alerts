@@ -53,13 +53,18 @@ jobs:
           PRIOR_GAMES: ${{ vars.PRIOR_GAMES }}
           MIN_GAMES: ${{ vars.MIN_GAMES }}
           MAX_LEGS: ${{ vars.MAX_LEGS }}
+          TICKETS: ${{ vars.TICKETS }}
+          TICKET_MIN: ${{ vars.TICKET_MIN }}
+          TICKET_MAX: ${{ vars.TICKET_MAX }}
+          FUN_MIN: ${{ vars.FUN_MIN }}
+          FUN_PRICE_MAX: ${{ vars.FUN_PRICE_MAX }}
 
       - name: Save alert state and picks
         if: ${{ !inputs.test_push }}
         run: |
           git config user.name "nfl-props-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          for f in state.json picks.csv; do [ -f "$f" ] && git add "$f"; done
+          for f in state.json picks.csv tickets.csv; do [ -f "$f" ] && git add "$f"; done
           if ! git diff --cached --quiet; then
             git commit -m "Update alert state"
             git pull --rebase origin main

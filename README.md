@@ -21,7 +21,25 @@ Odunze (CHI) 25+ rec yds · FD -420
 - `⚠️ big underdog` on passing and rushing legs when his team is getting 7+ points. In 2025–26, QB 175+ yards fell from 74% to 52% for big underdogs.
 - If nothing beats its price, you get `No legs beat their price in your range. Skip this one.`
 
-After all the games in a run, you get a **Ticket idea**: the best leg from each of up to three games, what it pays and how often it should win. If you only follow one game, it picks that game's top three players and warns that same-game legs can miss together.
+### Tickets
+
+After the game alerts, each **batch of kickoffs** (1 PM games, 4 PM games, a night game) gets ready-made tickets, one Telegram message each:
+
+```
+1:00PM games · Ticket 1 · FD · pays about +125 · wins about 67%
+• Swift (CHI) 30+ rush yds -360
+• Goedert (PHI) 15+ rec yds -470
+• Rice (KC) 4+ catches -220
+➕ Add all to slip
+```
+
+- Up to **3 tickets** paying **+100 to +300**, plus one **Fun ticket 🎲** paying **+300 or more**.
+- **No player is on two tickets**, so one miss only sinks one ticket.
+- Each ticket is **2–3 legs from one book**, picked for the best chance to win first, then payout.
+- Legs come from **different games** (a single night game is the exception, and that ticket says it's same-game, which the book pays less on).
+- Tap a leg to add just that leg, or **➕ Add all to slip** to add the whole ticket at once.
+- "Pays about" multiplies the legs' prices. Your slip will show the exact payout.
+- If nothing fits: `1:00PM games: no tickets fit +100 to +300 from the legs that beat their price.`
 
 The morning after (once nflverse posts the box scores, usually within a day), you get results:
 
@@ -31,6 +49,10 @@ NFL results: Thu Nov 26 · 2-1
 ✅ Odunze (CHI) 25+ rec yds: 87
 ❌ Goedert (PHI) 20+ rec yds: 9
 Season: 2-1 (67%) · the numbers expected 86%
+
+Tickets: 1-0
+✅ 1:00PM T1 FD +125: Swift 30+ (65), Odunze 25+ (87)
+Tickets season: 1-0 (100%) · expected 67%
 ```
 
 The **Season** line is the honest check: if the legs keep hitting less often than the numbers expected, the estimate is too generous and we tighten it.
@@ -79,6 +101,11 @@ From then on it runs on its own every hour.
 | `PRIOR_GAMES` | `10` | How hard a player's record is pulled toward the price |
 | `MIN_GAMES` | `6` | Fewest games a player needs to be judged |
 | `MAX_LEGS` | `6` | Most legs listed per game |
+| `TICKETS` | `3` | Tickets per batch of kickoffs |
+| `TICKET_MIN` | `100` | Shortest ticket payout (+100) |
+| `TICKET_MAX` | `300` | Longest ticket payout (+300) |
+| `FUN_MIN` | `300` | Fun ticket pays at least this; `0` = no fun ticket |
+| `FUN_PRICE_MAX` | `200` | Longest single leg allowed on the fun ticket (+200) |
 | `TELEGRAM_SILENT` | `false` | `true` = no sound |
 
 ## Credits
@@ -100,7 +127,7 @@ A player traded this week shows as not matched until he's played a game for his 
 
 - `nfl_props.py`: the bot
 - `.github/workflows/nfl-props.yml`: runs it every hour
-- `picks.csv`, `state.json`: written by the bot. Don't edit or upload them.
+- `picks.csv`, `tickets.csv`, `state.json`: written by the bot. Don't edit or upload them.
 - `nicknames.csv`: name fixes (you edit this one)
 - `CLAUDE.md`: working notes for Claude
 

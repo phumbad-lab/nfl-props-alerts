@@ -32,6 +32,11 @@ Environment variables (secrets/variables in the GitHub repo):
   MIN_GAMES           Fewest games a player needs to be judged (default 6)
   MAX_LEGS            Most legs listed per game (default 6)
   MIN_CREDITS         Warn when Odds API credits drop below this (default 1000)
+  TICKETS             Tickets per batch of kickoffs (default 3), no player on two tickets
+  TICKET_MIN          Shortest ticket payout (default +100)
+  TICKET_MAX          Longest ticket payout (default +300)
+  FUN_MIN             The fun ticket pays at least this (default +300); 0 = no fun ticket
+  FUN_PRICE_MAX       Longest single-leg price allowed on the fun ticket (default +200)
   FORCE               "true" = alert the matching games now, even if far off or already sent
   TEST_PUSH           "true" = send a test message and stop
 """
@@ -50,6 +55,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta, timezone
+from itertools import combinations
 from zoneinfo import ZoneInfo
 
 # ---------- settings ----------
@@ -60,6 +66,7 @@ LOCAL_TZ = ZoneInfo("America/New_York")
 HERE = os.path.dirname(os.path.abspath(__file__))
 STATE_FILE = os.path.join(HERE, "state.json")
 PICKS_FILE = os.path.join(HERE, "picks.csv")
+TICKETS_FILE = os.path.join(HERE, "tickets.csv")
 NICKNAMES_FILE = os.path.join(HERE, "nicknames.csv")
 DATA_DIR = os.getenv("DATA_DIR", "").strip()  # local copies of the nflverse files (testing only)
 
@@ -83,6 +90,12 @@ PRIOR_GAMES = float(env("PRIOR_GAMES", "10"))
 MIN_GAMES = int(env("MIN_GAMES", "6"))
 MAX_LEGS = int(env("MAX_LEGS", "6"))
 MIN_CREDITS = int(env("MIN_CREDITS", "1000"))
+TICKETS = int(env("TICKETS", "3"))
+TICKET_MIN = int(env("TICKET_MIN", "100").lstrip("+"))
+TICKET_MAX = int(env("TICKET_MAX", "300").lstrip("+"))
+FUN_MIN = int(env("FUN_MIN", "300").lstrip("+"))
+FUN_PRICE_MAX = int(env("FUN_PRICE_MAX", "200").lstrip("+"))
+BATCH_MINUTES = 90  # kickoffs this close together are one batch (1 PM, 4 PM, night)
 FORCE = env("FORCE", "false").lower() in ("1", "true", "yes")
 TEST_PUSH = env("TEST_PUSH", "false").lower() in ("1", "true", "yes")
 
@@ -126,6 +139,8 @@ def show_team(abbr):
 PICK_FIELDS = ["date", "kickoff", "event_id", "game_id", "game", "player", "player_id", "team",
                "stat", "threshold", "book", "price", "needs", "hits", "games", "season_hits",
                "season_games", "l5_hits", "est", "edge", "flags", "actual", "result"]
+TICKET_FIELDS = ["date", "batch", "kickoff", "ticket", "book", "price", "win_est", "legs",
+                 "actuals", "result"]
 
 
 # ---------- small helpers ----------
@@ -410,6 +425,7 @@ def judge(legs, logs, teams, spread_for, injuries):
     """Score every line on the board; return the ones worth alerting, best first, and the
     players we couldn't match."""
     best = {}  # (player_id, stat) -> best leg for that player/stat
+    pool = []  # every book's price that beats the estimate, for building tickets
     unmatched = set()
     for (odds_name, stat, threshold), books in legs.items():
         pid = logs.find(odds_name, teams)
@@ -425,19 +441,23 @@ def judge(legs, logs, teams, spread_for, injuries):
         # best price across the books (the longest one pays more)
         book, info = max(books.items(), key=lambda kv: kv[1]["price"])
         price = info["price"]
-        if not (PRICE_MIN <= price <= PRICE_MAX):
-            continue
         need = needs(price)
         est = (rec["hits"] + PRIOR_GAMES * need) / (rec["games"] + PRIOR_GAMES)
         edge = est - need
-        if edge < EDGE:
-            continue
         flags = []
         if status == "Questionable":
             flags.append("❓Q")
         team = rec["team"]
         if stat in BIG_DOG_STATS and spread_for.get(team) is not None and spread_for[team] <= -BIG_DOG:
             flags.append("⚠️ big underdog")
+        # Ticket pool: the same estimate against each book's own price.
+        for b, v in books.items():
+            if PRICE_MIN <= v["price"] <= FUN_PRICE_MAX and est - needs(v["price"]) >= EDGE:
+                pool.append(dict(rec, player_id=pid, stat=stat, threshold=threshold, book=b,
+                                 price=v["price"], link=v.get("link"), needs=needs(v["price"]),
+                                 est=est, edge=est - needs(v["price"]), flags=flags))
+        if not (PRICE_MIN <= price <= PRICE_MAX) or edge < EDGE:
+            continue
         leg = dict(rec, player_id=pid, stat=stat, threshold=threshold, book=book, price=price,
                    link=info.get("link"), needs=need, est=est, edge=edge, flags=flags,
                    other={b: v["price"] for b, v in books.items() if b != book})
@@ -445,7 +465,7 @@ def judge(legs, logs, teams, spread_for, injuries):
         if k not in best or leg["edge"] > best[k]["edge"]:
             best[k] = leg
     ranked = sorted(best.values(), key=lambda l: (-l["edge"], -l["est"]))
-    return ranked, unmatched
+    return ranked, unmatched, pool
 
 
 def leg_title(leg):
@@ -464,32 +484,101 @@ def leg_lines(leg):
     return first + "\n" + second
 
 
-def ticket_idea(by_game):
-    """Best leg from each of the top games (separate games hit or miss on their own).
-    One game only -> its top three players."""
-    games = [(g, legs) for g, legs in by_game if legs]
-    if not games:
+def best_ticket(cands, n_games, lo, hi, used):
+    """Highest-win-chance ticket of 2-3 legs from one book, paying between lo and hi
+    (decimal odds), with no player already on another ticket. Legs come from different games
+    unless the batch is a single game."""
+    best = None
+    by_book = {}
+    for leg in cands:
+        if leg["player_id"] not in used:
+            by_book.setdefault(leg["book"], []).append(leg)
+    for book, legs in by_book.items():
+        legs = sorted(legs, key=lambda l: -l["est"])[:40]
+        for size in (2, 3):
+            if 1 < n_games < size:
+                continue
+            for combo in combinations(legs, size):
+                if len({l["player_id"] for l in combo}) < size:
+                    continue
+                if n_games > 1 and len({l["game"] for l in combo}) < size:
+                    continue
+                dec = math.prod(decimal(l["price"]) for l in combo)
+                if not (lo <= dec <= hi):
+                    continue
+                win = math.prod(l["est"] for l in combo)
+                key = (win, sum(l["edge"] for l in combo))
+                if best is None or key > best[0]:
+                    best = (key, book, combo, dec, win)
+    return best
+
+
+def build_tickets(pool, n_games):
+    """TICKETS regular tickets (+TICKET_MIN to +TICKET_MAX), then one fun ticket (FUN_MIN+).
+    No player appears on two tickets, so one miss only sinks one ticket."""
+    used, out = set(), []
+    regular = [l for l in pool if PRICE_MIN <= l["price"] <= PRICE_MAX]
+    for _ in range(TICKETS):
+        t = best_ticket(regular, n_games, decimal(TICKET_MIN), decimal(TICKET_MAX) + 0.2, used)
+        if not t:
+            break
+        out.append(("regular",) + t[1:])
+        used |= {l["player_id"] for l in t[2]}
+    if FUN_MIN > 0:
+        t = best_ticket(pool, n_games, decimal(FUN_MIN), 1e9, used)
+        if t:
+            out.append(("fun",) + t[1:])
+    return out
+
+
+def multi_link(book, legs):
+    """One link that puts every leg on the slip (FanDuel and DraftKings both take several)."""
+    urls = [l.get("link") for l in legs]
+    if not all(urls):
         return None
-    if len(games) >= 2:
-        picks = sorted((legs[0] for _, legs in games), key=lambda l: -l["edge"])[:3]
-        note = "separate games"
-    else:
-        picks, seen = [], set()
-        for leg in games[0][1]:
-            if leg["player_id"] not in seen:
-                picks.append(leg)
-                seen.add(leg["player_id"])
-            if len(picks) == 3:
-                break
-        note = "same game: legs can miss together, and a same-game parlay pays less than this"
-    if len(picks) < 2:
-        return None
-    dec = math.prod(decimal(l["price"]) for l in picks)
-    win = math.prod(l["est"] for l in picks)
-    lines = [ul("Ticket idea") + f" ({note})"]
-    lines += [f"• {leg_title(l)} {BOOK_SHORT.get(l['book'], l['book'])} {l['price']}" for l in picks]
-    lines.append(f"Pays about {american(dec)} · wins about {pct(win)} of the time")
+    if book == "fanduel":
+        params = []
+        for i, u in enumerate(urls):
+            q = urllib.parse.parse_qs(urllib.parse.urlparse(u).query)
+            if not (q.get("marketId") and q.get("selectionId")):
+                return None
+            params += [(f"marketId[{i}]", q["marketId"][0]), (f"selectionId[{i}]", q["selectionId"][0])]
+        return "https://sportsbook.fanduel.com/addToBetslip?" + urllib.parse.urlencode(params)
+    if book == "draftkings":
+        outs = []
+        for u in urls:
+            q = urllib.parse.parse_qs(urllib.parse.urlparse(u).query)
+            if not q.get("outcomes"):
+                return None
+            outs.append(q["outcomes"][0])
+        return "https://sportsbook.draftkings.com/?outcomes=" + urllib.parse.quote("+".join(outs), safe="+")
+    return None
+
+
+def ticket_message(batch_label, n, kind, book, legs, dec, win, n_games):
+    short = BOOK_SHORT.get(book, book)
+    name = "Fun ticket 🎲" if kind == "fun" else f"Ticket {n}"
+    lines = [f"{batch_label} · {ul(name)} · {short} · pays about {american(dec)} · wins about {pct(win)}"]
+    for l in legs:
+        lines.append(f"• {link(leg_title(l), l.get('link'))} {l['price']:+d}"
+                     + (" " + " ".join(l["flags"]) if l["flags"] else ""))
+    all_url = multi_link(book, legs)
+    if all_url:
+        lines.append(link("➕ Add all to slip", all_url))
+    if n_games == 1:
+        lines.append("Same game: the book prices it as a same-game parlay, so it pays less than this.")
     return "\n".join(lines)
+
+
+def batches(games):
+    """Group games whose kickoffs are within BATCH_MINUTES of the batch's first game."""
+    out = []
+    for g in sorted(games, key=lambda g: g["kickoff"]):
+        if out and parse_iso(g["kickoff"]) - parse_iso(out[-1][0]["kickoff"]) <= timedelta(minutes=BATCH_MINUTES):
+            out[-1].append(g)
+        else:
+            out.append([g])
+    return out
 
 
 # ---------- state + picks log ----------
@@ -529,16 +618,58 @@ def save_picks(rows):
         w.writerows(rows)
 
 
+def load_tickets():
+    if not os.path.exists(TICKETS_FILE):
+        return []
+    with open(TICKETS_FILE, newline="", encoding="utf-8") as f:
+        return list(csv.DictReader(f))
+
+
+def save_tickets(rows):
+    with open(TICKETS_FILE, "w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=TICKET_FIELDS, extrasaction="ignore")
+        w.writeheader()
+        w.writerows(rows)
+
+
+def ticket_legs(t):
+    """legs column: 'game_id|player_id|stat|threshold|name|team' joined by ';'."""
+    out = []
+    for part in (t.get("legs") or "").split(";"):
+        bits = part.split("|")
+        if len(bits) == 6:
+            out.append(dict(zip(("game_id", "player_id", "stat", "threshold", "name", "team"), bits)))
+    return out
+
+
 # ---------- grading ----------
 
-def grade(picks, now, logs_cache):
-    """Fill in actual/result for legs whose games are in nflverse's box scores. Returns the
-    game dates that just finished grading."""
+def grade(picks, tickets, now, logs_cache):
+    """Fill in actual/result for legs and tickets whose games are in nflverse's box scores.
+    Returns the game dates that just finished grading."""
     due = [p for p in picks if not p.get("result")
            and parse_iso(p["kickoff"]) + timedelta(hours=GRADE_AFTER_HOURS) <= now]
-    if not due:
+    due_t = [t for t in tickets if not t.get("result")
+             and parse_iso(t["kickoff"]) + timedelta(hours=GRADE_AFTER_HOURS) <= now]
+    if not due and not due_t:
         return []
     logs = logs_cache()
+    for t in due_t:
+        legs = ticket_legs(t)
+        if not all(l["game_id"] in logs.games_with_stats for l in legs):
+            continue
+        actuals, outcome = [], []
+        for l in legs:
+            row = next((g for g in logs.by_player.get(l["player_id"], []) if g["game_id"] == l["game_id"]), None)
+            if row is None:
+                actuals.append("-")
+                outcome.append("VOID")
+            else:
+                v = num(row[l["stat"]])
+                actuals.append(f"{v:g}")
+                outcome.append("WIN" if v >= int(l["threshold"]) else "LOSS")
+        t["actuals"] = ";".join(actuals)
+        t["result"] = "LOSS" if "LOSS" in outcome else ("WIN" if "WIN" in outcome else "VOID")
     for p in due:
         if p["game_id"] not in logs.games_with_stats:
             continue  # box score not posted yet
@@ -550,13 +681,14 @@ def grade(picks, now, logs_cache):
         p["actual"] = f"{actual:g}"
         p["result"] = "WIN" if actual >= int(p["threshold"]) else "LOSS"
     finished = set()
-    for d in {p["date"] for p in due}:
-        if all(p.get("result") for p in picks if p["date"] == d):
+    for d in {p["date"] for p in due} | {t["date"] for t in due_t}:
+        if all(p.get("result") for p in picks if p["date"] == d) and \
+                all(t.get("result") for t in tickets if t["date"] == d):
             finished.add(d)
     return sorted(finished)
 
 
-def results_message(picks, day):
+def results_message(picks, tickets, day):
     rows = [p for p in picks if p["date"] == day]
     wins = sum(p["result"] == "WIN" for p in rows)
     losses = sum(p["result"] == "LOSS" for p in rows)
@@ -572,6 +704,26 @@ def results_message(picks, day):
         w = sum(p["result"] == "WIN" for p in graded)
         expected = sum(float(p["est"]) for p in graded) / len(graded)
         lines.append(f"Season: {w}-{len(graded) - w} ({pct(w / len(graded))}) · the numbers expected {pct(expected)}")
+    day_t = [t for t in tickets if t["date"] == day]
+    if day_t:
+        tw = sum(t["result"] == "WIN" for t in day_t)
+        tl = sum(t["result"] == "LOSS" for t in day_t)
+        lines.append("")
+        lines.append(f"Tickets: {tw}-{tl}")
+        for t in day_t:
+            mark = {"WIN": "✅", "LOSS": "❌"}.get(t["result"], "➖")
+            legs = ticket_legs(t)
+            acts = (t.get("actuals") or "").split(";")
+            parts = []
+            for i, l in enumerate(legs):
+                a = acts[i] if i < len(acts) else "?"
+                parts.append(f"{last_name(l['name'])} {l['threshold']}+ ({a})")
+            lines.append(f"{mark} {t['batch']} {t['ticket']} {t['book']} {t['price']}: " + ", ".join(parts))
+        all_t = [t for t in tickets if t["result"] in ("WIN", "LOSS")]
+        if all_t:
+            w = sum(t["result"] == "WIN" for t in all_t)
+            exp = sum(float(t["win_est"]) for t in all_t) / len(all_t)
+            lines.append(f"Tickets season: {w}-{len(all_t) - w} ({pct(w / len(all_t))}) · expected {pct(exp)}")
     return "\n".join(lines)
 
 
@@ -588,6 +740,7 @@ def wanted(home, away):
 
 def run(state, now):
     picks = load_picks()
+    tickets = load_tickets()
     cache = {}
 
     def logs_for(season):
@@ -596,11 +749,12 @@ def run(state, now):
         return cache[season]
 
     # 1) grade finished games and send results
-    for day in grade(picks, now, lambda: logs_for(season_of(now))):
+    for day in grade(picks, tickets, now, lambda: logs_for(season_of(now))):
         if day not in state["results_sent"]:
-            send_push(results_message(picks, day))
+            send_push(results_message(picks, tickets, day))
             state["results_sent"].append(day)
     save_picks(picks)
+    save_tickets(tickets)
 
     # 2) find games to alert (listing events is free)
     events, _ = api_get(f"/sports/{SPORT}/events", {"dateFormat": "iso"})
@@ -655,7 +809,10 @@ def run(state, now):
         week = game.get("week")
         if week and week not in injuries_by_week:
             injuries_by_week[week] = injury_status(season, week)
-        ranked, unmatched = judge(legs, logs, {home, away}, spread_for, injuries_by_week.get(week, {}))
+        ranked, unmatched, pool = judge(legs, logs, {home, away}, spread_for, injuries_by_week.get(week, {}))
+        for leg in pool:
+            leg["game"] = ev["id"]
+            leg["game_id"] = game.get("game_id", "")
         shown = ranked[:MAX_LEGS]
         title = f"{show_team(away)}@{show_team(home)} {fmt_time(ev['commence_time'], now)}"
         if header_bits:
@@ -669,7 +826,7 @@ def run(state, now):
             print(f"Not matched to game logs: {', '.join(sorted(unmatched))}")
         print(f"Alerted {away}@{home}: {len(shown)} legs")
         send_push(msg)
-        by_game.append((ev, shown))
+        by_game.append({"kickoff": ev["commence_time"], "pool": pool})
         state["alerted"][ev["id"]] = {"kickoff": ev["commence_time"], "legs": len(shown), "at": iso(now)}
         day = parse_iso(ev["commence_time"]).astimezone(LOCAL_TZ).date().isoformat()
         for l in shown:
@@ -685,9 +842,27 @@ def run(state, now):
                 "actual": "", "result": ""})
         save_picks(picks)
 
-    idea = ticket_idea(by_game)
-    if idea:
-        send_push(idea)
+    for batch in batches(by_game):
+        kickoff = batch[0]["kickoff"]
+        label = fmt_time(kickoff, now) + (" games" if len(batch) > 1 else "")
+        pool = [l for g in batch for l in g["pool"]]
+        made = build_tickets(pool, len(batch))
+        if not made:
+            send_push(f"{label}: no tickets fit +{TICKET_MIN} to +{TICKET_MAX} from the legs that beat their price.")
+            continue
+        n = 0
+        day = parse_iso(kickoff).astimezone(LOCAL_TZ).date().isoformat()
+        for kind, book, legs_, dec, win in made:
+            n += kind == "regular"
+            send_push(ticket_message(label, n, kind, book, legs_, dec, win, len(batch)))
+            tickets.append({
+                "date": day, "batch": fmt_time(kickoff, now).split()[-1], "kickoff": kickoff,
+                "ticket": "fun" if kind == "fun" else f"T{n}", "book": BOOK_SHORT.get(book, book),
+                "price": american(dec), "win_est": f"{win:.3f}",
+                "legs": ";".join(f"{l['game_id']}|{l['player_id']}|{l['stat']}|{l['threshold']}|{l['name']}|{l['team']}"
+                                 for l in legs_),
+                "actuals": "", "result": ""})
+        save_tickets(tickets)
 
     if remaining is not None:
         print(f"Odds API credits left: {remaining}")

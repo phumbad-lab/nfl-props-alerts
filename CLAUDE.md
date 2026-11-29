@@ -12,9 +12,9 @@ Read this before changing anything. Keep it current.
 
 ## How it runs
 - GitHub Actions, hourly (`23 * * * *`). Public repo = free minutes. Manual runs: `teams` + `force` to alert a game now; `test_push`.
-- Each run: (1) grade finished games from nflverse box scores and send results once per game day, (2) list events (free), (3) for each game within `LOOKAHEAD_HOURS` (6) not yet alerted, pull alt lines for 6 markets in one call (~6 credits), judge, send one message per game, then one "Ticket idea" message.
+- Each run: (1) grade finished games from nflverse box scores and send results once per game day, (2) list events (free), (3) for each game within `LOOKAHEAD_HOURS` (6) not yet alerted, pull alt lines for 6 markets in one call (~6 credits), judge, send one message per game, then ticket messages per batch of kickoffs.
 - A game with no alt lines posted yet isn't marked alerted; the next run tries again.
-- The bot commits `state.json` and `picks.csv`. Never edit or commit them by hand.
+- The bot commits `state.json`, `picks.csv` and `tickets.csv`. Never edit or commit them by hand.
 
 ## The model (v1, Nov 29 2026)
 - Markets: `player_receptions_alternate`, `player_reception_yds_alternate`, `player_rush_yds_alternate`, `player_rush_attempts_alternate`, `player_pass_yds_alternate`, `player_kicking_points_alternate`. Over only; point 29.5 → "30+".
@@ -22,7 +22,8 @@ Read this before changing anything. Keep it current.
 - `needs` = breakeven of the best price across DK/FD. `est = (hits + PRIOR_GAMES×needs)/(games + PRIOR_GAMES)`, `PRIOR_GAMES` = 10 (shrinks toward the market). Alert if `est − needs ≥ EDGE` (0.05) and `PRICE_MIN` (−500) ≤ price ≤ `PRICE_MAX` (−150), games ≥ `MIN_GAMES` (6). Best threshold per player+stat only; top `MAX_LEGS` (6) by edge.
 - Skips players listed Out/Doubtful in nflverse injuries for that week. `❓Q` for Questionable.
 - `⚠️ big underdog` (info only) on pass yds / rush yds / carries when the team is a 7+ point underdog (nflverse `spread_line`, + = home favored).
-- Ticket idea: best leg from each of the top 3 games by edge; one game → top 3 distinct players with a same-game warning. Win chance = product of estimates (assumes independence).
+- **Tickets (owner Nov 29, 1:06 PM):** per batch of kickoffs (games within `BATCH_MINUTES` = 90 of the batch's first kickoff), up to `TICKETS` (3) tickets paying +`TICKET_MIN` (100) to +`TICKET_MAX` (300, +0.2 decimal slack), then one fun ticket ≥ +`FUN_MIN` (300). His words: 2–3 legs, "prioritize winning over odds", "each ticket to not have a leg on the other ticket (if one leg misses, the tickets sinks)", fun ticket min +300 from either book. Each ticket is one book (one slip). Greedy: best ticket by (product of estimates, sum of edges), then remove its players, repeat. Legs from different games unless the batch is one game (then a same-game note). Pool = every book's own price for every line where the same estimate beats that book's price by `EDGE`, price −500 to −150 (fun: up to +`FUN_PRICE_MAX` = +200). `best_ticket()`, `build_tickets()`. Each ticket is its own message; legs linked individually plus `➕ Add all to slip` (`multi_link()`: FD `addToBetslip?marketId[i]=…&selectionId[i]=…`, DK `?outcomes=a+b`; **not yet confirmed on his phone**). Logged to `tickets.csv` and graded in the results message (`Tickets: W-L`, `Tickets season … expected …`). A leg with no stats (didn't play) is treated as voided; ticket graded on the rest.
+- Nov 29 1 PM (by hand from the bot's legs): he played FD Henry 40+ rush + Olave 40+ rec yds, and DK Taylor 2+ catches + Schultz 20+ rec yds + Penix 170+ pass yds.
 
 ## Evidence behind the rules (2025 + 2026 wk 1–11 logs, measured Nov 24–29)
 - Role base rates: WR1 3+ catches 84% (n=396), 4+ 71%; top TE 3+ 72% (314); workhorse RB 10+ carries 90% (92), 40+ yds 85%; starting QB 150+ 84% (552), 175+ 74%; kicker 1+ FG 84% (792), 2+ FG 53%.
