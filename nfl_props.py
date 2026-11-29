@@ -24,7 +24,7 @@ Environment variables (secrets/variables in the GitHub repo):
   TELEGRAM_SILENT     "true" = send without sound (default false)
   TEAMS               Optional filter, e.g. "DET,CHI" or "Lions,Bears". Empty = every game.
   BOOKS               Default "draftkings,fanduel"
-  LOOKAHEAD_HOURS     Alert a game once it's this close to kickoff (default 6)
+  MORNING_HOUR        On game days, the whole day's anchors go out at this hour ET (default 9)
   PRICE_MIN           Anchors: shortest price, at the better of the two books (default -400)
   PRICE_MAX           Anchors: longest price (default -150)
   ANCHOR_HIT_MIN      Anchors: the player's record must be at least this % (default 85)
@@ -88,7 +88,7 @@ TELEGRAM_CHAT_ID = env("TELEGRAM_CHAT_ID", "")
 SILENT = env("TELEGRAM_SILENT", "false").lower() in ("1", "true", "yes")
 TEAMS = [t.strip().lower() for t in env("TEAMS", "").split(",") if t.strip()]
 BOOKS = [b.strip().lower() for b in env("BOOKS", "draftkings,fanduel").split(",") if b.strip()]
-LOOKAHEAD_HOURS = float(env("LOOKAHEAD_HOURS", "6"))
+MORNING_HOUR = int(env("MORNING_HOUR", "9"))  # game days: the day's anchors go out at this hour ET
 PRICE_MIN = int(env("PRICE_MIN", "-400"))  # anchors: shortest price (at the better book)
 PRICE_MAX = int(env("PRICE_MAX", "-150"))  # anchors: longest price
 ANCHOR_HIT_MIN = float(env("ANCHOR_HIT_MIN", "85")) / 100  # anchors: his record must be this or better
@@ -767,66 +767,85 @@ def leg_problem(l, logs, injuries, board):
     return None
 
 
-def final_check_anchors(state, picks, now, logs_cache, espn):
-    """From CHECK_MINUTES before each batch's first kickoff until it kicks off: re-pull the
-    anchors' lines and the injury lists. One ✅/❌ message per batch, then ❌ updates."""
-    pending = {}
-    for p in picks:
-        if p.get("result") or p.get("skip") or not p.get("batch"):
-            continue
-        ko = parse_iso(p["batch"])
-        if ko - timedelta(minutes=CHECK_MINUTES) <= now < parse_iso(p["kickoff"]):
-            pending.setdefault(p["batch"], []).append(p)
-    if not pending:
+def watch_anchors(state, picks, now, logs_cache, espn):
+    """Owner Nov 29: after the morning list, tell him when an anchor changes. Every run until
+    each game kicks off: injury lists (free) for the player and his team's key players. From
+    CHECK_MINUTES before a batch's first kickoff (inactives come ~90 min before): also re-pull
+    the anchors' lines (books pull props for players who won't play) and send one ✅/❌ summary."""
+    live = [p for p in picks if not p.get("result") and not p.get("skip") and p.get("batch")
+            and now < parse_iso(p["kickoff"])]
+    if not live:
         return
     logs = logs_cache()
     season = season_of(now)
     nv, boards = {}, {}
     checks = state.setdefault("anchor_checks", {})
-    for batch, rows in sorted(pending.items()):
-        rec = checks.setdefault(batch, {"sent": False, "bad": []})
-        rows = [r for r in rows if f"{r['player_id']}|{r['stat']}" not in rec["bad"]]
-        if not rows:
-            continue
+    dropped = state.setdefault("anchor_dropped", {})  # "event|player|stat" -> reason (already told)
+
+    def name(r):
+        return f"{last_name(r['player'])} ({show_team(r['team'])}) {r['threshold']}+ {STAT_WORDS[r['stat']]}"
+
+    def key(r):
+        return f"{r['event_id']}|{r['player_id']}|{r['stat']}"
+
+    by_batch = {}
+    for r in live:
+        by_batch.setdefault(r["batch"], []).append(r)
+    for batch, rows in sorted(by_batch.items()):
+        in_window = now >= parse_iso(batch) - timedelta(minutes=CHECK_MINUTES)
         markets = {}
         for r in rows:
             markets.setdefault(r["event_id"], set()).add(next(k for k, v in MARKETS.items() if v[0] == r["stat"]))
-        bad = []
+        newly = []
         for r in rows:
-            if r["event_id"] not in boards:
-                data, _ = api_get(f"/sports/{SPORT}/events/{r['event_id']}/odds", {
-                    "bookmakers": ",".join(BOOKS), "markets": ",".join(sorted(markets[r["event_id"]])),
-                    "oddsFormat": "american", "dateFormat": "iso"})
-                boards[r["event_id"]] = extract_legs(data) if data else None
+            if key(r) in dropped:
+                continue
+            board = None
+            if in_window:
+                if r["event_id"] not in boards:
+                    data, _ = api_get(f"/sports/{SPORT}/events/{r['event_id']}/odds", {
+                        "bookmakers": ",".join(BOOKS), "markets": ",".join(sorted(markets[r["event_id"]])),
+                        "oddsFormat": "american", "dateFormat": "iso"})
+                    boards[r["event_id"]] = extract_legs(data) if data else None
+                board = boards[r["event_id"]]
             week = r["game_id"].split("_")[1] if r.get("game_id", "").count("_") >= 3 else None
             if week not in nv:
                 nv[week] = nflverse_injuries(season, int(week)) if week else {}
             leg = {"player_id": r["player_id"], "name": r["player"], "team": r["team"],
                    "stat": r["stat"], "odds_name": r.get("odds_name")}
-            why = leg_problem(leg, logs, Injuries(espn, nv[week]), boards[r["event_id"]])
+            why = leg_problem(leg, logs, Injuries(espn, nv[week]), board)
             if why:
-                bad.append((r, why))
+                newly.append((r, why))
+                dropped[key(r)] = why
         label = fmt_time(batch, now)
-        def name(r):
-            return f"{last_name(r['player'])} ({show_team(r['team'])}) {r['threshold']}+ {STAT_WORDS[r['stat']]}"
-        if not rec["sent"]:
-            if not bad:
-                send_push(f"✅ {label} anchors: all {len(rows)} still good. Nobody's listed hurt and every line is up.")
+        rec = checks.setdefault(batch, {"sent": False})
+        if in_window and not rec["sent"]:
+            # The pre-kickoff summary: everything still standing, plus anything new.
+            standing = [r for r in rows if key(r) not in dropped]
+            earlier = len([r for r in rows if key(r) in dropped]) - len(newly)
+            if not newly and not standing:
+                msg = None  # everything was already dropped (and he was told then)
+            elif not newly:
+                msg = f"✅ {label} anchors: {len(standing)} still good. Nobody's listed hurt and every line is up."
+                if earlier:
+                    msg += f" ({earlier} dropped earlier)"
             else:
                 lines = [f"{label} anchors · final check"]
-                lines += [f"❌ {name(r)}: {why}" for r, why in bad]
-                good = len(rows) - len(bad)
-                if good:
-                    lines.append(f"✅ the other {good} are good")
+                lines += [f"❌ {name(r)}: {why}" for r, why in newly]
+                if standing:
+                    lines.append(f"✅ the other {len(standing)} are good")
                 lines.append("Swap those out, or cash out if they're on a ticket.")
-                send_push("\n".join(lines))
+                msg = "\n".join(lines)
+            if msg:
+                send_push(msg)
             rec["sent"] = True
         else:
-            for r, why in bad:
-                send_push(f"❌ {label} anchor {name(r)}: {why}. Cash out if it's on a ticket.")
-        rec["bad"] += [f"{r['player_id']}|{r['stat']}" for r, _ in bad]
+            for r, why in newly:
+                send_push(f"❌ {label} anchor {name(r)}: {why}. Swap it out, or cash out if it's on a ticket.")
     cutoff = iso(now - timedelta(days=3))
     state["anchor_checks"] = {k: v for k, v in checks.items() if k >= cutoff}
+    live_keys = {key(r) for r in live}
+    state["anchor_dropped"] = {k: v for k, v in dropped.items() if k in live_keys}
 
 
 def final_check(state, tickets, now, logs_cache, espn):
@@ -1087,6 +1106,12 @@ def results_message(picks, tickets, day):
 
 # ---------- main ----------
 
+def due_today(start, now):
+    """Owner Nov 29: the whole day's anchors on the morning of any game day."""
+    local_now = now.astimezone(LOCAL_TZ)
+    return start.astimezone(LOCAL_TZ).date() == local_now.date() and local_now.hour >= MORNING_HOUR
+
+
 def wanted(home, away):
     if not TEAMS:
         return True
@@ -1116,7 +1141,7 @@ def run(state, now):
 
     # 2) final ✅/❌ check on tickets about to kick off
     espn = injury_book(state, now)  # every run, so blinks can be smoothed out
-    final_check_anchors(state, picks, now, lambda: logs_for(season_of(now)), espn)
+    watch_anchors(state, picks, now, lambda: logs_for(season_of(now)), espn)
     final_check(state, tickets, now, lambda: logs_for(season_of(now)), espn)
 
     # 3) find games to alert (listing events is free)
@@ -1132,7 +1157,7 @@ def run(state, now):
             if pair & forced_teams:
                 continue
             forced_teams |= pair
-        elif ev["id"] in state["alerted"] or start - now > timedelta(hours=LOOKAHEAD_HOURS):
+        elif ev["id"] in state["alerted"] or not due_today(start, now):
             continue
         todo.append(ev)
     if not todo:
@@ -1190,16 +1215,17 @@ def run(state, now):
                         "game": game, "label": f"{show_team(away)}@{show_team(home)}"})
         state["alerted"][ev["id"]] = {"kickoff": ev["commence_time"], "legs": len(anchors), "at": iso(now)}
 
+    sections = []
     for batch in batches(by_game):
         kickoff = batch[0]["kickoff"]
         label = fmt_time(kickoff, now)
         all_anchors = sorted((l for g in batch for l in g["anchors"]), key=lambda l: (-l["est"], -l["edge"]))
         shown = all_anchors[:MAX_LEGS] if MAX_LEGS else all_anchors
-        head = f"⚓ {label} anchors · {len(batch)} game{'s' if len(batch) > 1 else ''}"
+        head = ul(f"{label} · {len(batch)} game{'s' if len(batch) > 1 else ''}")
         if shown:
             body = "\n".join(anchor_lines(i + 1, l) for i, l in enumerate(shown))
         else:
-            body = "No anchors today. Nothing cleared the bar."
+            body = "No anchors. Nothing cleared the bar."
         notes = []
         blocked_all = sorted({t for g in batch for t in g["blocked"]})
         if blocked_all:
@@ -1207,8 +1233,29 @@ def run(state, now):
         hurt = len({l["player_id"] for g in batch for l in g["skipped"] if l["skip"].startswith("player listed")})
         if hurt:
             notes.append(f"{hurt} player{'s' if hurt > 1 else ''} listed hurt")
-        send_push(f"{head}\n{body}" + ("\n" + " · ".join(notes) if notes else ""))
+        sections.append(f"{head}\n{body}" + ("\n" + " · ".join(notes) if notes else ""))
         state.setdefault("anchor_checks", {}).pop(kickoff, None)
+    if sections:
+        local_day = parse_iso(by_game[0]["kickoff"]).astimezone(LOCAL_TZ)
+        day_name, day_iso = local_day.strftime("%A"), local_day.date().isoformat()
+        if state.get("day_sent") == day_iso and not FORCE:
+            first = f"⚓ More {day_name} anchors (these lines just posted)"
+        else:
+            first = f"⚓ {day_name} anchors · tap a price to add it to that book's slip"
+        state["day_sent"] = day_iso
+        msg = first + "\n\n" + "\n\n".join(sections)
+        if len(plain(msg)) <= 3900:
+            send_push(msg)
+        else:
+            send_push(first)
+            for sec in sections:
+                send_push(sec)
+
+    for batch in batches(by_game):
+        kickoff = batch[0]["kickoff"]
+        label = fmt_time(kickoff, now)
+        all_anchors = sorted((l for g in batch for l in g["anchors"]), key=lambda l: (-l["est"], -l["edge"]))
+        shown = all_anchors[:MAX_LEGS] if MAX_LEGS else all_anchors
         for g in batch:
             ev, game = g["event"], g["game"]
             day = parse_iso(ev["commence_time"]).astimezone(LOCAL_TZ).date().isoformat()

@@ -1,17 +1,27 @@
 # NFL props alerts
 
-About 6 hours before each batch of NFL games (1 PM, 4 PM, night), this checks DraftKings and FanDuel's **alternate player lines** (the "30+ rush yds", "4+ catches" kind) and sends one Telegram message of **anchors**: high-hit-rate legs at decent prices, with links to add each one at either book. You build your own tickets from them. About 75 minutes before kickoff you get a ✅ or ❌ on every anchor. Results are graded the next day.
+At **9 AM on every NFL game day**, this checks DraftKings and FanDuel's **alternate player lines** (the "30+ rush yds", "4+ catches" kind) for all of that day's games and sends one Telegram message of **anchors**: high-hit-rate legs at decent prices, grouped by kickoff, with links to add each one at either book. You build your own tickets from them.
+
+After that it watches every anchor until its game kicks off and sends a **❌ the moment one goes bad** (he or a key teammate gets listed hurt, or his line gets pulled). About 75 minutes before each kickoff batch you also get a ✅ that the rest are still good. Results are graded the next day.
 
 Nothing is ever bet automatically.
 
 ```
-⚓ 1:00PM anchors · 6 games
+⚓ Sunday anchors · tap a price to add it to that book's slip
+
+1:00PM · 6 games
 1. Swift (CHI) 30+ rush yds · 25/26 · this yr 10/10 · L5 5/5 · 91%
    FD -360 · DK -330
 2. Taylor (IND) 2+ catches · 26/28 · this yr 10/11 · L5 5/5 · 87%
    FD -260 · DK -250
 Skipped (injury): all BAL legs · 2 players listed hurt
+
+4:05PM · 3 games
+1. McBride (ARI) 40+ rec yds · 25/28 · this yr 10/11 · L5 5/5 · 87%
+   FD -380 · DK -385
 ```
+
+If a game's lines aren't posted by 9 AM, its anchors follow later as `⚓ More Sunday anchors (these lines just posted)`.
 
 - **Each anchor:** last name, team, the line, his record (last season + this season), this year, last 5, and **our estimate** of how often he'll hit it. Then each book's price; **tap a price to put that leg on that book's slip.**
 - Ranked by chance of hitting, best first. One line per player.
@@ -26,9 +36,15 @@ Skipped (injury): all BAL legs · 2 players listed hurt
 
 `⚠️ big underdog` marks passing and rushing anchors on a team getting 7+ points (in 2025–26, QB 175+ yards fell from 74% to 52% for big underdogs).
 
-## Final check: ✅ or ❌
+## Changes: ❌ and ✅
 
-About 75 minutes before each batch kicks off, after teams announce who's inactive:
+All day until kickoff, any anchor that goes bad gets its own message:
+
+```
+❌ 1:00PM anchor Henry (BAL) 40+ rush yds: listed questionable. Swap it out, or cash out if it's on a ticket.
+```
+
+About 75 minutes before each batch kicks off (after teams announce who's inactive), it also re-checks the lines and confirms the rest:
 
 ```
 ✅ 1:00PM anchors: all 7 still good. Nobody's listed hurt and every line is up.
@@ -40,7 +56,7 @@ About 75 minutes before each batch kicks off, after teams announce who's inactiv
 Swap those out, or cash out if they're on a ticket.
 ```
 
-If something changes after that and before kickoff, you get one more `❌ … Cash out if it's on a ticket.`
+Injury lists are checked every 15 minutes (free). Lines are only re-checked in that last 75 minutes, to save credits.
 
 ## Results
 
@@ -85,7 +101,7 @@ From then on it runs on its own every 15 minutes.
 | Variable | Default | What it does |
 |---|---|---|
 | `TEAMS` | every game | Only alert these teams, e.g. `DET,CHI` |
-| `LOOKAHEAD_HOURS` | `6` | How long before kickoff a game alerts |
+| `MORNING_HOUR` | `9` | Hour (ET) the day's anchors go out on game days |
 | `PRICE_MIN` | `-400` | Anchors: shortest price (at the better book) |
 | `PRICE_MAX` | `-150` | Anchors: longest price |
 | `ANCHOR_HIT_MIN` | `85` | Anchors: the player's record must be at least this % |

@@ -2,8 +2,8 @@ name: NFL props alerts
 
 on:
   schedule:
-    # Every 15 minutes. A game alerts once, when it's within LOOKAHEAD_HOURS (default 6) of kickoff;
-    # tickets get a final ✅/❌ check from CHECK_MINUTES (75) before kickoff. The same run grades
+    # Every 15 minutes. Game days: the day's anchors go out at MORNING_HOUR (9 ET), then injuries are watched;
+    # anchors get a final ✅/❌ check from CHECK_MINUTES (75) before kickoff. The same run grades
     # finished games and sends results once nflverse posts box scores.
     - cron: "8,23,38,53 * * * *"
   workflow_dispatch:
@@ -47,7 +47,7 @@ jobs:
           TEAMS: ${{ inputs.teams || vars.TEAMS }}
           FORCE: ${{ inputs.force }}
           TEST_PUSH: ${{ inputs.test_push }}
-          LOOKAHEAD_HOURS: ${{ vars.LOOKAHEAD_HOURS }}
+          MORNING_HOUR: ${{ vars.MORNING_HOUR }}
           PRICE_MIN: ${{ vars.PRICE_MIN }}
           PRICE_MAX: ${{ vars.PRICE_MAX }}
           EDGE: ${{ vars.EDGE }}
