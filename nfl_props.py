@@ -33,7 +33,9 @@ Environment variables (secrets/variables in the GitHub repo):
   MAX_LEGS            Most legs listed per game (default 6)
   MIN_CREDITS         Warn when Odds API credits drop below this (default 1000)
   TICKETS             Tickets per batch of kickoffs (default 3), no player on two tickets
-  TICKET_MIN          Shortest ticket payout (default +100)
+  TICKET_MIN          Shortest ticket payout, e.g. -200 or +100 (default any)
+  LEG_HIT_MIN         Ticket legs need a record of at least this % (default 90)
+  TICKET_LEG_MIN      Shortest price a ticket leg may have (default -800)
   TICKET_MAX          Longest ticket payout (default +300)
   FUN_MIN             The fun ticket pays at least this (default +300); 0 = no fun ticket
   FUN_PRICE_MAX       Longest single-leg price allowed on the fun ticket (default +200)
@@ -94,7 +96,10 @@ MIN_GAMES = int(env("MIN_GAMES", "6"))
 MAX_LEGS = int(env("MAX_LEGS", "6"))
 MIN_CREDITS = int(env("MIN_CREDITS", "1000"))
 TICKETS = int(env("TICKETS", "3"))
-TICKET_MIN = int(env("TICKET_MIN", "100").lstrip("+"))
+_tmin = env("TICKET_MIN", "any").lower()
+TICKET_MIN = None if _tmin in ("any", "none", "") else int(_tmin.lstrip("+"))  # None = any payout
+LEG_HIT_MIN = float(env("LEG_HIT_MIN", "90")) / 100  # ticket legs: his record must be at least this
+TICKET_LEG_MIN = int(env("TICKET_LEG_MIN", "-800"))  # shortest price a ticket leg may have
 TICKET_MAX = int(env("TICKET_MAX", "300").lstrip("+"))
 FUN_MIN = int(env("FUN_MIN", "300").lstrip("+"))
 FUN_PRICE_MAX = int(env("FUN_PRICE_MAX", "200").lstrip("+"))
@@ -592,7 +597,8 @@ def judge(legs, logs, teams, spread_for, injuries, blocked, tops=None):
             flags.append("⚠️ big underdog")
         # Ticket pool: the same estimate against each book's own price.
         for b, v in books.items():
-            if not skip and PRICE_MIN <= v["price"] <= FUN_PRICE_MAX and est - needs(v["price"]) >= EDGE:
+            if not skip and min(PRICE_MIN, TICKET_LEG_MIN) <= v["price"] <= FUN_PRICE_MAX \
+                    and est - needs(v["price"]) >= EDGE:
                 pool.append(dict(rec, player_id=pid, stat=stat, threshold=threshold, book=b,
                                  price=v["price"], link=v.get("link"), needs=needs(v["price"]),
                                  est=est, edge=est - needs(v["price"]), flags=flags,
@@ -659,16 +665,20 @@ def build_tickets(pool, n_games):
     """TICKETS regular tickets (+TICKET_MIN to +TICKET_MAX), then one fun ticket (FUN_MIN+).
     No player appears on two tickets, so one miss only sinks one ticket."""
     used, out = set(), []
-    regular = [l for l in pool if PRICE_MIN <= l["price"] <= PRICE_MAX]
+    # Owner Nov 29: ticket legs should be near-locks (record 90%+), 2-3 legs, any payout.
+    regular = [l for l in pool if TICKET_LEG_MIN <= l["price"] <= PRICE_MAX
+               and l["games"] and l["hits"] / l["games"] >= LEG_HIT_MIN]
+    lo = decimal(TICKET_MIN) if TICKET_MIN is not None else 1.0
     for _ in range(TICKETS):
-        t = best_ticket(regular, n_games, decimal(TICKET_MIN), decimal(TICKET_MAX) + 0.2, used)
+        t = best_ticket(regular, n_games, lo, decimal(TICKET_MAX) + 0.2, used)
         if not t:
             break
         out.append(("regular",) + t[1:])
         used |= {l["player_id"] for l in t[2]}
     if FUN_MIN > 0:
         # Owner Nov 29: the fun ticket has 3 legs minimum (up to 4).
-        t = best_ticket(pool, n_games, decimal(FUN_MIN), 1e9, used, sizes=(3, 4))
+        fun = [l for l in pool if PRICE_MIN <= l["price"]]
+        t = best_ticket(fun, n_games, decimal(FUN_MIN), 1e9, used, sizes=(3, 4))
         if t:
             out.append(("fun",) + t[1:])
     return out
@@ -1104,7 +1114,7 @@ def run(state, now):
         pool = [l for g in batch for l in g["pool"]]
         made = build_tickets(pool, len(batch))
         if not made:
-            send_push(f"{label}: no tickets fit +{TICKET_MIN} to +{TICKET_MAX} from the legs that beat their price.")
+            send_push(f"{label}: no tickets today. Not enough 90%+ legs that also beat their price.")
             continue
         n = 0
         day = parse_iso(kickoff).astimezone(LOCAL_TZ).date().isoformat()

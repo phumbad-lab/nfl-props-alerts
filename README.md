@@ -49,13 +49,14 @@ After the game alerts, each **batch of kickoffs** (1 PM games, 4 PM games, a nig
 ➕ Add all to slip
 ```
 
-- Up to **3 tickets** paying **+100 to +300**, plus one **Fun ticket 🎲** paying **+300 or more**, always **3–4 legs**.
+- Up to **3 tickets** built only from **near-lock legs**: the player cleared that number in **90%+** of his games, and the price still undersells it. Usually 2 legs paying around -200, winning about 80%.
+- Plus one **Fun ticket 🎲** paying **+300 or more**, always **3–4 legs** (these can't all be 90% legs; the math doesn't allow it).
 - **No player is on two tickets**, so one miss only sinks one ticket.
 - Each ticket is **2–3 legs from one book**, picked for the best chance to win first, then payout.
 - Legs come from **different games** (a single night game is the exception, and that ticket says it's same-game, which the book pays less on).
 - Tap a leg to add just that leg, or **➕ Add all to slip** to add the whole ticket at once.
 - "Pays about" multiplies the legs' prices. Your slip will show the exact payout.
-- If nothing fits: `1:00PM games: no tickets fit +100 to +300 from the legs that beat their price.`
+- If nothing fits: `1:00PM games: no tickets today. Not enough 90%+ legs that also beat their price.`
 
 The morning after (once nflverse posts the box scores, usually within a day), you get results:
 
@@ -118,7 +119,9 @@ From then on it runs on its own every 15 minutes.
 | `MIN_GAMES` | `6` | Fewest games a player needs to be judged |
 | `MAX_LEGS` | `6` | Most legs listed per game |
 | `TICKETS` | `3` | Tickets per batch of kickoffs |
-| `TICKET_MIN` | `100` | Shortest ticket payout (+100) |
+| `TICKET_MIN` | any | Shortest ticket payout, e.g. `-200` or `100` |
+| `LEG_HIT_MIN` | `90` | Ticket legs need a record of at least this % |
+| `TICKET_LEG_MIN` | `-800` | Shortest price a ticket leg may have |
 | `TICKET_MAX` | `300` | Longest ticket payout (+300) |
 | `FUN_MIN` | `300` | Fun ticket pays at least this; `0` = no fun ticket |
 | `FUN_PRICE_MAX` | `200` | Longest single leg allowed on the fun ticket (+200) |

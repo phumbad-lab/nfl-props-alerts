@@ -57,6 +57,8 @@ jobs:
           TICKETS: ${{ vars.TICKETS }}
           TICKET_MIN: ${{ vars.TICKET_MIN }}
           TICKET_MAX: ${{ vars.TICKET_MAX }}
+          LEG_HIT_MIN: ${{ vars.LEG_HIT_MIN }}
+          TICKET_LEG_MIN: ${{ vars.TICKET_LEG_MIN }}
           FUN_MIN: ${{ vars.FUN_MIN }}
           FUN_PRICE_MAX: ${{ vars.FUN_PRICE_MAX }}
           CHECK_MINUTES: ${{ vars.CHECK_MINUTES }}
