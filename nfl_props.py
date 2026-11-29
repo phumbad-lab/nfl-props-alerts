@@ -1082,6 +1082,8 @@ def run(state, now):
         by_game.append({"kickoff": ev["commence_time"], "pool": pool})
         state["alerted"][ev["id"]] = {"kickoff": ev["commence_time"], "legs": len(shown), "at": iso(now)}
         day = parse_iso(ev["commence_time"]).astimezone(LOCAL_TZ).date().isoformat()
+        # A forced re-run replaces this game's earlier (ungraded) legs instead of doubling them.
+        picks[:] = [p for p in picks if p.get("result") or p["event_id"] != ev["id"]]
         for l in shown + skipped:
             picks.append({
                 "date": day, "kickoff": ev["commence_time"], "event_id": ev["id"],
@@ -1105,6 +1107,8 @@ def run(state, now):
             continue
         n = 0
         day = parse_iso(kickoff).astimezone(LOCAL_TZ).date().isoformat()
+        tickets[:] = [t for t in tickets if t.get("result") or t["kickoff"] != kickoff]  # re-run replaces
+        state.get("checks", {}).pop(kickoff, None)
         for kind, book, legs_, dec, win in made:
             n += kind == "regular"
             send_push(ticket_message(label, n, kind, book, legs_, dec, win, len(batch)))
