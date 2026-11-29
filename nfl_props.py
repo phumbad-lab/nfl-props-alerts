@@ -604,12 +604,18 @@ def run(state, now):
 
     # 2) find games to alert (listing events is free)
     events, _ = api_get(f"/sports/{SPORT}/events", {"dateFormat": "iso"})
-    todo = []
-    for ev in events or []:
+    todo, forced_teams = [], set()
+    for ev in sorted(events or [], key=lambda e: e["commence_time"]):
         start = parse_iso(ev["commence_time"])
         if start <= now or not wanted(ev["home_team"], ev["away_team"]):
             continue
-        if not FORCE and (ev["id"] in state["alerted"] or start - now > timedelta(hours=LOOKAHEAD_HOURS)):
+        if FORCE:
+            # Only each team's next game (not next week's too).
+            pair = {ev["home_team"], ev["away_team"]}
+            if pair & forced_teams:
+                continue
+            forced_teams |= pair
+        elif ev["id"] in state["alerted"] or start - now > timedelta(hours=LOOKAHEAD_HOURS):
             continue
         todo.append(ev)
     if not todo:
@@ -661,6 +667,7 @@ def run(state, now):
         msg = f"{title}\n{body}"
         if unmatched:
             print(f"Not matched to game logs: {', '.join(sorted(unmatched))}")
+        print(f"Alerted {away}@{home}: {len(shown)} legs")
         send_push(msg)
         by_game.append((ev, shown))
         state["alerted"][ev["id"]] = {"kickoff": ev["commence_time"], "legs": len(shown), "at": iso(now)}
