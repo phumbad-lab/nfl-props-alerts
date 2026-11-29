@@ -1,0 +1,67 @@
+name: NFL props alerts
+
+on:
+  schedule:
+    # Every hour. A game alerts once, when it's within LOOKAHEAD_HOURS (default 6) of kickoff.
+    # The same run grades finished games and sends results once nflverse posts box scores.
+    - cron: "23 * * * *"
+  workflow_dispatch:
+    inputs:
+      teams:
+        description: "Only these teams, e.g. DET,CHI (blank = every game)"
+        type: string
+        default: ""
+      force:
+        description: "Alert those games now, even if kickoff is days away or already alerted"
+        type: boolean
+        default: false
+      test_push:
+        description: "Just send a test Telegram message"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: nfl-props
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+
+      - name: Check lines and grade results
+        run: python3 nfl_props.py
+        env:
+          ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_SILENT: ${{ vars.TELEGRAM_SILENT }}
+          TEAMS: ${{ inputs.teams || vars.TEAMS }}
+          FORCE: ${{ inputs.force }}
+          TEST_PUSH: ${{ inputs.test_push }}
+          LOOKAHEAD_HOURS: ${{ vars.LOOKAHEAD_HOURS }}
+          PRICE_MIN: ${{ vars.PRICE_MIN }}
+          PRICE_MAX: ${{ vars.PRICE_MAX }}
+          EDGE: ${{ vars.EDGE }}
+          PRIOR_GAMES: ${{ vars.PRIOR_GAMES }}
+          MIN_GAMES: ${{ vars.MIN_GAMES }}
+          MAX_LEGS: ${{ vars.MAX_LEGS }}
+
+      - name: Save alert state and picks
+        if: ${{ !inputs.test_push }}
+        run: |
+          git config user.name "nfl-props-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for f in state.json picks.csv; do [ -f "$f" ] && git add "$f"; done
+          if ! git diff --cached --quiet; then
+            git commit -m "Update alert state"
+            git pull --rebase origin main
+            git push
+          fi

@@ -1,0 +1,38 @@
+# NFL props alerts — working notes
+
+Read this before changing anything. Keep it current.
+
+## The owner
+- Bets NFL props for fun, about one ticket a weekend, on DraftKings (DK) and FanDuel (FD) in Michigan. Same owner as `phumbad-lab/nhl-saves-alerts` (read its CLAUDE.md for his style). In hockey he bets goalie saves and shots on goal: "shooters shoot" volume legs.
+- NFL goal: 2–3 leg parlays of volume legs that hit ~70–90%, usually priced -200 to -400, that add up to about even money. Cares about winning tickets but won't pay prices so short one miss wipes out several wins.
+- **Don't build rules on hunches.** Every rule needs real hit rates with sample sizes. Model changes get tested on graded picks first, then he approves. Never change the math without his OK.
+- Avoid one-play props (anytime TD, longest reception, first scorer). Avoid same-game legs unless he asks.
+- Plain words, short messages. He reads on his iPhone. **Never place bets automatically.**
+- Odds API: paid plan, 20,000 credits/month, shared with the NHL saves bot and the shots bot (`nhl-sog-hitlist`). This bot only **sends** Telegram messages; it never reads replies (`getUpdates`), so it can share the bot with the NHL saves app safely.
+
+## How it runs
+- GitHub Actions, hourly (`23 * * * *`). Public repo = free minutes. Manual runs: `teams` + `force` to alert a game now; `test_push`.
+- Each run: (1) grade finished games from nflverse box scores and send results once per game day, (2) list events (free), (3) for each game within `LOOKAHEAD_HOURS` (6) not yet alerted, pull alt lines for 6 markets in one call (~6 credits), judge, send one message per game, then one "Ticket idea" message.
+- A game with no alt lines posted yet isn't marked alerted; the next run tries again.
+- The bot commits `state.json` and `picks.csv`. Never edit or commit them by hand.
+
+## The model (v1, Nov 29 2026)
+- Markets: `player_receptions_alternate`, `player_reception_yds_alternate`, `player_rush_yds_alternate`, `player_rush_attempts_alternate`, `player_pass_yds_alternate`, `player_kicking_points_alternate`. Over only; point 29.5 → "30+".
+- Game logs: nflverse `stats_player_week_{season}.csv`, regular season, last season + this season. Kicking points = 3×FG made + PAT made. Every game the player has a stat row counts (in-game injuries count as misses; inactive games aren't in the file).
+- `needs` = breakeven of the best price across DK/FD. `est = (hits + PRIOR_GAMES×needs)/(games + PRIOR_GAMES)`, `PRIOR_GAMES` = 10 (shrinks toward the market). Alert if `est − needs ≥ EDGE` (0.05) and `PRICE_MIN` (−500) ≤ price ≤ `PRICE_MAX` (−150), games ≥ `MIN_GAMES` (6). Best threshold per player+stat only; top `MAX_LEGS` (6) by edge.
+- Skips players listed Out/Doubtful in nflverse injuries for that week. `❓Q` for Questionable.
+- `⚠️ big underdog` (info only) on pass yds / rush yds / carries when the team is a 7+ point underdog (nflverse `spread_line`, + = home favored).
+- Ticket idea: best leg from each of the top 3 games by edge; one game → top 3 distinct players with a same-game warning. Win chance = product of estimates (assumes independence).
+
+## Evidence behind the rules (2025 + 2026 wk 1–11 logs, measured Nov 24–29)
+- Role base rates: WR1 3+ catches 84% (n=396), 4+ 71%; top TE 3+ 72% (314); workhorse RB 10+ carries 90% (92), 40+ yds 85%; starting QB 150+ 84% (552), 175+ 74%; kicker 1+ FG 84% (792), 2+ FG 53%.
+- Big underdog (7+): QB 150+ 65% (n=65), 175+ 52%. Wind 15+ mph: QB 175+ 48% (n=29). Freezing: kicker 1+ FG 64% (n=25). Practice status: samples too small to use.
+- Matchups (Nov 29): QB 175+ top offense vs bad defense 93% (n=53) vs bad-vs-bad 62% (52). Kicker 1+ FG bad-vs-bad 91% (66) vs top O vs bad D 75% (57). Bad offense vs good defense was the worst spot for every leg. Not in the model yet: candidate for a marker once graded picks exist.
+
+## Ideas not built (ask first)
+- Wind at kickoff for outdoor games (Open-Meteo is free, needs stadium coordinates).
+- Matchup marker from the Nov 29 study.
+- Logging which legs he actually bet.
+
+## History
+- Nov 26 (by hand, before the bot): Swift 30+ rush yds (−333), Odunze 25+ rec yds (−385), J. Williams 30+ rec yds (−427), 3-leg +102, $50. Won. The v1 math picks Swift and Odunze in that game; Williams fell just short of the 5-point edge (84% vs 82%).

@@ -1,0 +1,711 @@
+"""
+NFL volume-prop alerts (DraftKings + FanDuel).
+
+A few hours before each game, pulls the books' ALTERNATE player lines (receptions, receiving
+yards, rushing yards, rush attempts, passing yards, kicking points) from The Odds API, checks each
+"X+" line against the player's real game logs (last season + this season, from nflverse), and sends
+a Telegram message with the legs whose hit rate beats the price. Every alerted leg is logged to
+picks.csv and graded from the box scores once nflverse posts them.
+
+Nothing is ever bet automatically. The alert only tells you what the numbers say.
+
+How a leg is judged (kept simple on purpose, see README):
+  needs  = the win rate the price requires (e.g. -300 needs 75%)
+  hits   = how often the player cleared that number, e.g. 25 of 26 games
+  est    = (hits + PRIOR_GAMES x needs) / (games + PRIOR_GAMES)
+           i.e. the player's record, pulled toward the book's price as if he'd also played
+           PRIOR_GAMES games exactly at the price. Short records barely move it; long ones do.
+  edge   = est - needs. A leg alerts when edge >= EDGE and the price is in your range.
+
+Environment variables (secrets/variables in the GitHub repo):
+  ODDS_API_KEY        The Odds API key (required)
+  TELEGRAM_BOT_TOKEN  Telegram bot token (same bot as the NHL alerts is fine)
+  TELEGRAM_CHAT_ID    Your Telegram chat id
+  TELEGRAM_SILENT     "true" = send without sound (default false)
+  TEAMS               Optional filter, e.g. "DET,CHI" or "Lions,Bears". Empty = every game.
+  BOOKS               Default "draftkings,fanduel"
+  LOOKAHEAD_HOURS     Alert a game once it's this close to kickoff (default 6)
+  PRICE_MIN           Shortest price shown (default -500)
+  PRICE_MAX           Longest price shown (default -150)
+  EDGE                Minimum edge in percentage points (default 5)
+  PRIOR_GAMES         How hard a record is pulled toward the price (default 10)
+  MIN_GAMES           Fewest games a player needs to be judged (default 6)
+  MAX_LEGS            Most legs listed per game (default 6)
+  MIN_CREDITS         Warn when Odds API credits drop below this (default 1000)
+  FORCE               "true" = alert the matching games now, even if far off or already sent
+  TEST_PUSH           "true" = send a test message and stop
+"""
+
+import csv
+import html
+import io
+import json
+import math
+import os
+import re
+import sys
+import time
+import unicodedata
+import urllib.error
+import urllib.parse
+import urllib.request
+from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
+
+# ---------- settings ----------
+
+API = "https://api.the-odds-api.com/v4"
+SPORT = "americanfootball_nfl"
+LOCAL_TZ = ZoneInfo("America/New_York")
+HERE = os.path.dirname(os.path.abspath(__file__))
+STATE_FILE = os.path.join(HERE, "state.json")
+PICKS_FILE = os.path.join(HERE, "picks.csv")
+NICKNAMES_FILE = os.path.join(HERE, "nicknames.csv")
+DATA_DIR = os.getenv("DATA_DIR", "").strip()  # local copies of the nflverse files (testing only)
+
+
+def env(name, default):
+    v = os.getenv(name, "")
+    return v.strip() if v and v.strip() else default
+
+
+ODDS_API_KEY = env("ODDS_API_KEY", "")
+TELEGRAM_BOT_TOKEN = env("TELEGRAM_BOT_TOKEN", "")
+TELEGRAM_CHAT_ID = env("TELEGRAM_CHAT_ID", "")
+SILENT = env("TELEGRAM_SILENT", "false").lower() in ("1", "true", "yes")
+TEAMS = [t.strip().lower() for t in env("TEAMS", "").split(",") if t.strip()]
+BOOKS = [b.strip().lower() for b in env("BOOKS", "draftkings,fanduel").split(",") if b.strip()]
+LOOKAHEAD_HOURS = float(env("LOOKAHEAD_HOURS", "6"))
+PRICE_MIN = int(env("PRICE_MIN", "-500"))
+PRICE_MAX = int(env("PRICE_MAX", "-150"))
+EDGE = float(env("EDGE", "5")) / 100
+PRIOR_GAMES = float(env("PRIOR_GAMES", "10"))
+MIN_GAMES = int(env("MIN_GAMES", "6"))
+MAX_LEGS = int(env("MAX_LEGS", "6"))
+MIN_CREDITS = int(env("MIN_CREDITS", "1000"))
+FORCE = env("FORCE", "false").lower() in ("1", "true", "yes")
+TEST_PUSH = env("TEST_PUSH", "false").lower() in ("1", "true", "yes")
+
+BIG_DOG = 7  # a team getting this many points or more is a "big underdog"
+GRADE_AFTER_HOURS = 5  # try grading a game this long after kickoff
+
+BOOK_SHORT = {"draftkings": "DK", "fanduel": "FD"}
+
+# Odds API market -> (stat key, words for the alert)
+MARKETS = {
+    "player_receptions_alternate": ("receptions", "catches"),
+    "player_reception_yds_alternate": ("receiving_yards", "rec yds"),
+    "player_rush_yds_alternate": ("rushing_yards", "rush yds"),
+    "player_rush_attempts_alternate": ("carries", "carries"),
+    "player_pass_yds_alternate": ("passing_yards", "pass yds"),
+    "player_kicking_points_alternate": ("kicking_points", "kicking pts"),
+}
+STAT_WORDS = dict(MARKETS.values())
+# Legs that dry up when a team is a big underdog (2025-26 logs: QB 175+ 74% -> 52%).
+BIG_DOG_STATS = {"passing_yards", "rushing_yards", "carries"}
+
+TEAM_ABBR = {
+    "arizona cardinals": "ARI", "atlanta falcons": "ATL", "baltimore ravens": "BAL",
+    "buffalo bills": "BUF", "carolina panthers": "CAR", "chicago bears": "CHI",
+    "cincinnati bengals": "CIN", "cleveland browns": "CLE", "dallas cowboys": "DAL",
+    "denver broncos": "DEN", "detroit lions": "DET", "green bay packers": "GB",
+    "houston texans": "HOU", "indianapolis colts": "IND", "jacksonville jaguars": "JAX",
+    "kansas city chiefs": "KC", "las vegas raiders": "LV", "los angeles chargers": "LAC",
+    "los angeles rams": "LA", "miami dolphins": "MIA", "minnesota vikings": "MIN",
+    "new england patriots": "NE", "new orleans saints": "NO", "new york giants": "NYG",
+    "new york jets": "NYJ", "philadelphia eagles": "PHI", "pittsburgh steelers": "PIT",
+    "san francisco 49ers": "SF", "seattle seahawks": "SEA", "tampa bay buccaneers": "TB",
+    "tennessee titans": "TEN", "washington commanders": "WAS",
+}
+
+
+def show_team(abbr):
+    return "LAR" if abbr == "LA" else abbr
+
+
+PICK_FIELDS = ["date", "kickoff", "event_id", "game_id", "game", "player", "player_id", "team",
+               "stat", "threshold", "book", "price", "needs", "hits", "games", "season_hits",
+               "season_games", "l5_hits", "est", "edge", "flags", "actual", "result"]
+
+
+# ---------- small helpers ----------
+
+def iso(dt_obj):
+    return dt_obj.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def parse_iso(s):
+    return datetime.strptime(s, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+
+
+def fmt_time(commence, now):
+    local = parse_iso(commence).astimezone(LOCAL_TZ)
+    t = local.strftime("%-I:%M%p")
+    return t if local.date() == now.astimezone(LOCAL_TZ).date() else local.strftime("%a ") + t
+
+
+def needs(price):
+    """Win rate a price requires to break even: -300 -> 0.75, +120 -> 0.4545."""
+    return -price / (-price + 100) if price < 0 else 100 / (price + 100)
+
+
+def decimal(price):
+    return 1 + (100 / -price if price < 0 else price / 100)
+
+
+def american(dec):
+    if dec >= 2:
+        return f"+{round((dec - 1) * 100)}"
+    return f"{round(-100 / (dec - 1))}"
+
+
+def pct(x):
+    return f"{round(100 * x)}%"
+
+
+def name_key(name):
+    """'D.J. Moore' / 'DJ Moore' -> 'djmoore'; drops Jr./Sr./II/III/IV."""
+    plain = unicodedata.normalize("NFKD", name or "").encode("ascii", "ignore").decode().lower()
+    plain = re.sub(r"\b(jr|sr|ii|iii|iv|v)\b\.?", "", plain)
+    return re.sub(r"[^a-z]", "", plain)
+
+
+def last_name(name):
+    parts = [p for p in (name or "").split() if name_key(p) not in ("", "jr", "sr", "ii", "iii", "iv", "v")]
+    return parts[-1] if parts else name
+
+
+UL, UL_END = "\x01", "\x02"
+LINK, LINK_MID, LINK_END = "\x03", "\x04", "\x05"
+
+
+def ul(label):
+    return f"{UL}{label}{UL_END}"
+
+
+def link(label, url):
+    """A word you can tap to open that bet on your DK/FD slip. No url = plain word."""
+    return f"{LINK}{url}{LINK_MID}{label}{LINK_END}" if url else label
+
+
+def plain(text):
+    text = re.sub(f"{LINK}[^{LINK_MID}]*{LINK_MID}", "", text).replace(LINK_END, "")
+    return text.replace(UL, "").replace(UL_END, "")
+
+
+def to_html(text):
+    body = html.escape(text, quote=False).replace(UL, "<u>").replace(UL_END, "</u>")
+    return re.sub(f"{LINK}([^{LINK_MID}]*){LINK_MID}([^{LINK_END}]*){LINK_END}",
+                  r'<a href="\1">\2</a>', body)
+
+
+# ---------- Telegram ----------
+
+def send_push(text):
+    if not (TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID):
+        print(f"[dry run, no Telegram keys]\n{plain(text)}\n")
+        return
+    fields = {"chat_id": TELEGRAM_CHAT_ID, "text": text[:4096],
+              "disable_notification": "true" if SILENT else "false",
+              "disable_web_page_preview": "true"}
+    if UL in text or LINK in text:
+        fields["text"] = to_html(text)[:4096]
+        fields["parse_mode"] = "HTML"
+    req = urllib.request.Request(f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage",
+                                 data=urllib.parse.urlencode(fields).encode("utf-8"))
+    for wait in (2, 5, None):
+        try:
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                result = json.loads(resp.read().decode("utf-8"))
+                if not result.get("ok"):
+                    print(f"Telegram error: {result}")
+                return
+        except urllib.error.HTTPError as e:
+            detail = e.read().decode("utf-8", "ignore")[:300]
+            sys.exit(f"Telegram rejected the message ({e.code}). Check TELEGRAM_BOT_TOKEN and "
+                     f"TELEGRAM_CHAT_ID. {detail}")
+        except (urllib.error.URLError, TimeoutError, ConnectionError, OSError) as e:
+            if wait is None:
+                print(f"Telegram unreachable ({e}); message not sent.")
+                return
+            time.sleep(wait)
+
+
+# ---------- The Odds API ----------
+
+class OddsDown(Exception):
+    """The Odds API kept failing after retries."""
+
+
+def api_get(path, params):
+    """GET from The Odds API. Returns (data, remaining_credits or None)."""
+    params = dict(params, apiKey=ODDS_API_KEY)
+    url = f"{API}{path}?{urllib.parse.urlencode(params)}"
+    req = urllib.request.Request(url, headers={"User-Agent": "nfl-props-alerts/1.0"})
+    for wait in (2, 5, None):
+        try:
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                remaining = resp.headers.get("x-requests-remaining")
+                data = json.loads(resp.read().decode("utf-8"))
+                return data, (int(float(remaining)) if remaining not in (None, "") else None)
+        except urllib.error.HTTPError as e:
+            body = e.read().decode("utf-8", "ignore")[:300]
+            if e.code == 401:
+                sys.exit(f"The Odds API rejected the key (401). Check the ODDS_API_KEY secret. {body}")
+            if e.code == 404:
+                return None, None
+            if e.code == 422:
+                print(f"Odds API says a request was invalid (422): {body}")
+                return None, None
+            if e.code == 429:
+                print("Rate limited by The Odds API (429); will try again next run.")
+                return None, None
+            if e.code < 500 or wait is None:
+                raise OddsDown(f"HTTP {e.code} {body}") from e
+        except (urllib.error.URLError, TimeoutError, ConnectionError, OSError) as e:
+            if wait is None:
+                raise OddsDown(str(e)) from e
+        time.sleep(wait)
+
+
+def extract_legs(event_odds):
+    """Every 'X+' over line on the board:
+    {(player, stat, threshold): {book: {"price": p, "link": url}}}"""
+    out = {}
+    for bm in (event_odds or {}).get("bookmakers", []):
+        book = bm.get("key")
+        if book not in BOOKS:
+            continue
+        for market in bm.get("markets", []):
+            stat = MARKETS.get(market.get("key"), (None,))[0]
+            if not stat:
+                continue
+            for o in market.get("outcomes", []):
+                if (o.get("name") or "").lower() != "over" or o.get("point") is None:
+                    continue
+                price = o.get("price")
+                if price is None:
+                    continue
+                threshold = math.floor(float(o["point"])) + 1  # over 29.5 -> 30+
+                key = (o.get("description") or "Unknown", stat, threshold)
+                out.setdefault(key, {})[book] = {"price": int(round(price)), "link": o.get("link")}
+    return out
+
+
+# ---------- nflverse game logs ----------
+
+def season_of(dt_obj):
+    local = dt_obj.astimezone(LOCAL_TZ)
+    return local.year if local.month >= 3 else local.year - 1
+
+
+def fetch_csv(url, local_name):
+    if DATA_DIR and os.path.exists(os.path.join(DATA_DIR, local_name)):
+        with open(os.path.join(DATA_DIR, local_name), newline="", encoding="utf-8") as f:
+            return list(csv.DictReader(f))
+    req = urllib.request.Request(url, headers={"User-Agent": "nfl-props-alerts/1.0"})
+    for wait in (3, 10, None):
+        try:
+            with urllib.request.urlopen(req, timeout=120) as resp:
+                text = resp.read().decode("utf-8")
+            return list(csv.DictReader(io.StringIO(text)))
+        except urllib.error.HTTPError as e:
+            if e.code == 404:
+                return []
+            if wait is None:
+                raise
+        except (urllib.error.URLError, TimeoutError, ConnectionError, OSError):
+            if wait is None:
+                raise
+        time.sleep(wait)
+
+
+def num(v):
+    try:
+        return float(v) if v not in (None, "", "NA") else 0.0
+    except ValueError:
+        return 0.0
+
+
+class Logs:
+    """Regular-season player game logs for last season + this season."""
+
+    def __init__(self, season):
+        self.season = season
+        self.rows = []
+        for yr in (season - 1, season):
+            self.rows += [r for r in fetch_csv(
+                f"https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_week_{yr}.csv",
+                f"stats_player_week_{yr}.csv") if r.get("season_type") == "REG"]
+        for r in self.rows:
+            r["kicking_points"] = 3 * num(r.get("fg_made")) + num(r.get("pat_made"))
+            r["_season"] = int(r["season"])
+            r["_week"] = int(r["week"])
+        self.rows.sort(key=lambda r: (r["_season"], r["_week"]))
+        self.by_player = {}
+        for r in self.rows:
+            self.by_player.setdefault(r["player_id"], []).append(r)
+        self.games_with_stats = {r["game_id"] for r in self.rows}
+        # name -> player ids (current team decided by the latest game)
+        self.names = {}
+        for pid, games in self.by_player.items():
+            self.names.setdefault(name_key(games[-1].get("player_display_name")), []).append(pid)
+        self.nicknames = {}
+        if os.path.exists(NICKNAMES_FILE):
+            with open(NICKNAMES_FILE, newline="", encoding="utf-8") as f:
+                for row in csv.DictReader(f):
+                    if row.get("odds_name") and row.get("nflverse_name"):
+                        self.nicknames[name_key(row["odds_name"])] = name_key(row["nflverse_name"])
+
+    def find(self, odds_name, teams):
+        key = name_key(odds_name)
+        ids = self.names.get(key) or self.names.get(self.nicknames.get(key, ""), [])
+        if not ids:
+            return None
+        # Only players whose latest game was for one of tonight's teams (a player traded this
+        # week shows up as "not matched" until he plays for his new team).
+        on_team = [p for p in ids if self.by_player[p][-1]["team"] in teams]
+        return on_team[0] if on_team else None
+
+    def record(self, pid, stat, threshold):
+        games = self.by_player.get(pid, [])
+        vals = [num(g[stat]) for g in games]
+        this = [num(g[stat]) for g in games if g["_season"] == self.season]
+        return {
+            "hits": sum(v >= threshold for v in vals), "games": len(vals),
+            "season_hits": sum(v >= threshold for v in this), "season_games": len(this),
+            "l5_hits": sum(v >= threshold for v in vals[-5:]), "l5_games": len(vals[-5:]),
+            "team": games[-1]["team"] if games else "",
+            "name": games[-1].get("player_display_name") if games else "",
+        }
+
+
+def load_schedule():
+    return fetch_csv("https://raw.githubusercontent.com/nflverse/nfldata/master/data/games.csv",
+                     "games.csv")
+
+
+def find_game(schedule, home, away, commence):
+    day = parse_iso(commence).astimezone(LOCAL_TZ).date().isoformat()
+    for g in schedule:
+        if g.get("home_team") == home and g.get("away_team") == away and g.get("gameday") == day:
+            return g
+    return None
+
+
+def injury_status(season, week):
+    """{player_id: 'Out'/'Doubtful'/'Questionable'} for that week, if nflverse has it yet."""
+    rows = fetch_csv(f"https://github.com/nflverse/nflverse-data/releases/download/injuries/injuries_{season}.csv",
+                     f"injuries_{season}.csv")
+    out = {}
+    for r in rows:
+        if str(r.get("week")) == str(week) and r.get("game_type", "REG") == "REG" and r.get("report_status"):
+            out[r.get("gsis_id")] = r["report_status"]
+    return out
+
+
+# ---------- picking legs ----------
+
+def judge(legs, logs, teams, spread_for, injuries):
+    """Score every line on the board; return the ones worth alerting, best first, and the
+    players we couldn't match."""
+    best = {}  # (player_id, stat) -> best leg for that player/stat
+    unmatched = set()
+    for (odds_name, stat, threshold), books in legs.items():
+        pid = logs.find(odds_name, teams)
+        if not pid:
+            unmatched.add(odds_name)
+            continue
+        status = injuries.get(pid, "")
+        if status in ("Out", "Doubtful"):
+            continue
+        rec = logs.record(pid, stat, threshold)
+        if rec["games"] < MIN_GAMES:
+            continue
+        # best price across the books (the longest one pays more)
+        book, info = max(books.items(), key=lambda kv: kv[1]["price"])
+        price = info["price"]
+        if not (PRICE_MIN <= price <= PRICE_MAX):
+            continue
+        need = needs(price)
+        est = (rec["hits"] + PRIOR_GAMES * need) / (rec["games"] + PRIOR_GAMES)
+        edge = est - need
+        if edge < EDGE:
+            continue
+        flags = []
+        if status == "Questionable":
+            flags.append("❓Q")
+        team = rec["team"]
+        if stat in BIG_DOG_STATS and spread_for.get(team) is not None and spread_for[team] <= -BIG_DOG:
+            flags.append("⚠️ big underdog")
+        leg = dict(rec, player_id=pid, stat=stat, threshold=threshold, book=book, price=price,
+                   link=info.get("link"), needs=need, est=est, edge=edge, flags=flags,
+                   other={b: v["price"] for b, v in books.items() if b != book})
+        k = (pid, stat)
+        if k not in best or leg["edge"] > best[k]["edge"]:
+            best[k] = leg
+    ranked = sorted(best.values(), key=lambda l: (-l["edge"], -l["est"]))
+    return ranked, unmatched
+
+
+def leg_title(leg):
+    words = STAT_WORDS[leg["stat"]]
+    return f"{last_name(leg['name'])} ({show_team(leg['team'])}) {leg['threshold']}+ {words}"
+
+
+def leg_lines(leg):
+    short = BOOK_SHORT.get(leg["book"], leg["book"])
+    price = f"{leg['price']:+d}"
+    first = f"{leg_title(leg)} · {link(f'{short} {price}', leg['link'])}"
+    if leg["flags"]:
+        first += " " + " ".join(leg["flags"])
+    second = (f"   {leg['hits']}/{leg['games']} · this yr {leg['season_hits']}/{leg['season_games']}"
+              f" · L5 {leg['l5_hits']}/{leg['l5_games']} · {pct(leg['est'])} vs needs {pct(leg['needs'])}")
+    return first + "\n" + second
+
+
+def ticket_idea(by_game):
+    """Best leg from each of the top games (separate games hit or miss on their own).
+    One game only -> its top three players."""
+    games = [(g, legs) for g, legs in by_game if legs]
+    if not games:
+        return None
+    if len(games) >= 2:
+        picks = sorted((legs[0] for _, legs in games), key=lambda l: -l["edge"])[:3]
+        note = "separate games"
+    else:
+        picks, seen = [], set()
+        for leg in games[0][1]:
+            if leg["player_id"] not in seen:
+                picks.append(leg)
+                seen.add(leg["player_id"])
+            if len(picks) == 3:
+                break
+        note = "same game: legs can miss together, and a same-game parlay pays less than this"
+    if len(picks) < 2:
+        return None
+    dec = math.prod(decimal(l["price"]) for l in picks)
+    win = math.prod(l["est"] for l in picks)
+    lines = [ul("Ticket idea") + f" ({note})"]
+    lines += [f"• {leg_title(l)} {BOOK_SHORT.get(l['book'], l['book'])} {l['price']}" for l in picks]
+    lines.append(f"Pays about {american(dec)} · wins about {pct(win)} of the time")
+    return "\n".join(lines)
+
+
+# ---------- state + picks log ----------
+
+def load_state():
+    try:
+        with open(STATE_FILE) as f:
+            state = json.load(f)
+    except (FileNotFoundError, json.JSONDecodeError):
+        state = {}
+    state.setdefault("alerted", {})
+    state.setdefault("results_sent", [])
+    state.setdefault("low_credit_warned", False)
+    return state
+
+
+def save_state(state):
+    cutoff = iso(datetime.now(timezone.utc) - timedelta(days=21))
+    state["alerted"] = {k: v for k, v in state["alerted"].items() if v.get("kickoff", "") >= cutoff}
+    state["results_sent"] = state["results_sent"][-60:]
+    with open(STATE_FILE, "w") as f:
+        json.dump(state, f, indent=2, sort_keys=True)
+        f.write("\n")
+
+
+def load_picks():
+    if not os.path.exists(PICKS_FILE):
+        return []
+    with open(PICKS_FILE, newline="", encoding="utf-8") as f:
+        return list(csv.DictReader(f))
+
+
+def save_picks(rows):
+    with open(PICKS_FILE, "w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=PICK_FIELDS, extrasaction="ignore")
+        w.writeheader()
+        w.writerows(rows)
+
+
+# ---------- grading ----------
+
+def grade(picks, now, logs_cache):
+    """Fill in actual/result for legs whose games are in nflverse's box scores. Returns the
+    game dates that just finished grading."""
+    due = [p for p in picks if not p.get("result")
+           and parse_iso(p["kickoff"]) + timedelta(hours=GRADE_AFTER_HOURS) <= now]
+    if not due:
+        return []
+    logs = logs_cache()
+    for p in due:
+        if p["game_id"] not in logs.games_with_stats:
+            continue  # box score not posted yet
+        row = next((g for g in logs.by_player.get(p["player_id"], []) if g["game_id"] == p["game_id"]), None)
+        if row is None:
+            p["result"] = "NO STATS"  # didn't play (book voids it) or had no stats at all
+            continue
+        actual = num(row[p["stat"]])
+        p["actual"] = f"{actual:g}"
+        p["result"] = "WIN" if actual >= int(p["threshold"]) else "LOSS"
+    finished = set()
+    for d in {p["date"] for p in due}:
+        if all(p.get("result") for p in picks if p["date"] == d):
+            finished.add(d)
+    return sorted(finished)
+
+
+def results_message(picks, day):
+    rows = [p for p in picks if p["date"] == day]
+    wins = sum(p["result"] == "WIN" for p in rows)
+    losses = sum(p["result"] == "LOSS" for p in rows)
+    label = datetime.strptime(day, "%Y-%m-%d").strftime("%a %b %-d")
+    lines = [f"NFL results: {label} · {wins}-{losses}"]
+    for p in rows:
+        mark = {"WIN": "✅", "LOSS": "❌"}.get(p["result"], "➖")
+        words = STAT_WORDS[p["stat"]]
+        actual = p["actual"] if p["actual"] else "didn't play"
+        lines.append(f"{mark} {last_name(p['player'])} ({show_team(p['team'])}) {p['threshold']}+ {words}: {actual}")
+    graded = [p for p in picks if p["result"] in ("WIN", "LOSS")]
+    if graded:
+        w = sum(p["result"] == "WIN" for p in graded)
+        expected = sum(float(p["est"]) for p in graded) / len(graded)
+        lines.append(f"Season: {w}-{len(graded) - w} ({pct(w / len(graded))}) · the numbers expected {pct(expected)}")
+    return "\n".join(lines)
+
+
+# ---------- main ----------
+
+def wanted(home, away):
+    if not TEAMS:
+        return True
+    names = {home.lower(), away.lower(), TEAM_ABBR.get(home.lower(), "").lower(),
+             TEAM_ABBR.get(away.lower(), "").lower()}
+    names |= {n.split()[-1] for n in (home.lower(), away.lower())}
+    return any(t in names for t in TEAMS)
+
+
+def run(state, now):
+    picks = load_picks()
+    cache = {}
+
+    def logs_for(season):
+        if season not in cache:
+            cache[season] = Logs(season)
+        return cache[season]
+
+    # 1) grade finished games and send results
+    for day in grade(picks, now, lambda: logs_for(season_of(now))):
+        if day not in state["results_sent"]:
+            send_push(results_message(picks, day))
+            state["results_sent"].append(day)
+    save_picks(picks)
+
+    # 2) find games to alert (listing events is free)
+    events, _ = api_get(f"/sports/{SPORT}/events", {"dateFormat": "iso"})
+    todo = []
+    for ev in events or []:
+        start = parse_iso(ev["commence_time"])
+        if start <= now or not wanted(ev["home_team"], ev["away_team"]):
+            continue
+        if not FORCE and (ev["id"] in state["alerted"] or start - now > timedelta(hours=LOOKAHEAD_HOURS)):
+            continue
+        todo.append(ev)
+    if not todo:
+        print("No games due for an alert.")
+        return
+
+    season = season_of(now)
+    logs = logs_for(season)
+    schedule = load_schedule()
+    injuries_by_week = {}
+    by_game, remaining = [], None
+
+    for ev in sorted(todo, key=lambda e: e["commence_time"]):
+        home = TEAM_ABBR.get(ev["home_team"].lower(), ev["home_team"])
+        away = TEAM_ABBR.get(ev["away_team"].lower(), ev["away_team"])
+        data, remaining = api_get(f"/sports/{SPORT}/events/{ev['id']}/odds", {
+            "bookmakers": ",".join(BOOKS), "markets": ",".join(MARKETS), "oddsFormat": "american",
+            "dateFormat": "iso", "includeLinks": "true"})
+        legs = extract_legs(data)
+        if not legs:
+            print(f"{away}@{home}: no alt lines posted yet; will check next run.")
+            continue
+        game = find_game(schedule, home, away, ev["commence_time"]) or {}
+        spread_for, header_bits = {}, []
+        try:
+            sp = float(game.get("spread_line") or "nan")  # + = home favored
+            if not math.isnan(sp):
+                spread_for = {home: sp, away: -sp}
+                fav = home if sp > 0 else away
+                header_bits.append(f"{show_team(fav)} -{abs(sp):g}" if sp else "pick'em")
+            if game.get("total_line"):
+                header_bits.append(f"total {float(game['total_line']):g}")
+            if game.get("roof") == "outdoors":
+                header_bits.append("outdoors (check wind)")
+        except ValueError:
+            pass
+        week = game.get("week")
+        if week and week not in injuries_by_week:
+            injuries_by_week[week] = injury_status(season, week)
+        ranked, unmatched = judge(legs, logs, {home, away}, spread_for, injuries_by_week.get(week, {}))
+        shown = ranked[:MAX_LEGS]
+        title = f"{show_team(away)}@{show_team(home)} {fmt_time(ev['commence_time'], now)}"
+        if header_bits:
+            title += " · " + ", ".join(header_bits)
+        if shown:
+            body = "\n".join(leg_lines(l) for l in shown)
+        else:
+            body = "No legs beat their price in your range. Skip this one."
+        msg = f"{title}\n{body}"
+        if unmatched:
+            print(f"Not matched to game logs: {', '.join(sorted(unmatched))}")
+        send_push(msg)
+        by_game.append((ev, shown))
+        state["alerted"][ev["id"]] = {"kickoff": ev["commence_time"], "legs": len(shown), "at": iso(now)}
+        day = parse_iso(ev["commence_time"]).astimezone(LOCAL_TZ).date().isoformat()
+        for l in shown:
+            picks.append({
+                "date": day, "kickoff": ev["commence_time"], "event_id": ev["id"],
+                "game_id": game.get("game_id", ""), "game": f"{away}@{home}", "player": l["name"],
+                "player_id": l["player_id"], "team": l["team"], "stat": l["stat"],
+                "threshold": l["threshold"], "book": BOOK_SHORT.get(l["book"], l["book"]),
+                "price": l["price"], "needs": f"{l['needs']:.3f}", "hits": l["hits"],
+                "games": l["games"], "season_hits": l["season_hits"],
+                "season_games": l["season_games"], "l5_hits": l["l5_hits"],
+                "est": f"{l['est']:.3f}", "edge": f"{l['edge']:.3f}", "flags": " ".join(l["flags"]),
+                "actual": "", "result": ""})
+        save_picks(picks)
+
+    idea = ticket_idea(by_game)
+    if idea:
+        send_push(idea)
+
+    if remaining is not None:
+        print(f"Odds API credits left: {remaining}")
+        if remaining < MIN_CREDITS and not state["low_credit_warned"]:
+            send_push(f"Heads up: {remaining} Odds API credits left this month.")
+            state["low_credit_warned"] = True
+        elif remaining >= MIN_CREDITS:
+            state["low_credit_warned"] = False
+
+
+def main():
+    if TEST_PUSH:
+        send_push("NFL props bot is connected ✅")
+        return
+    if not ODDS_API_KEY:
+        sys.exit("Missing ODDS_API_KEY.")
+    state = load_state()
+    now = datetime.now(timezone.utc)
+    try:
+        run(state, now)
+    except OddsDown as e:
+        print(f"The Odds API is having trouble ({e}); saved progress, will try again next run.")
+    finally:
+        save_state(state)
+
+
+if __name__ == "__main__":
+    main()
