@@ -2,7 +2,7 @@
 
 At **9 AM on every NFL game day**, this checks DraftKings and FanDuel's **alternate player lines** (the "30+ rush yds", "4+ catches" kind) for all of that day's games and sends one Telegram message of **anchors**: high-hit-rate legs at decent prices, grouped by kickoff, with links to add each one at either book. You build your own tickets from them.
 
-After that it watches every anchor until its game kicks off and sends a **❌ the moment one goes bad** (he or a key teammate gets listed hurt, or his line gets pulled). About 75 minutes before each kickoff batch you also get a ✅ that the rest are still good. Results are graded the next day.
+After that it watches every anchor until its game kicks off and sends a **❌ the moment one goes bad** (he or a key teammate gets listed hurt, or his line gets pulled). No news means they're all still good. Results are graded the next day.
 
 Nothing is ever bet automatically.
 
@@ -36,27 +36,15 @@ If a game's lines aren't posted by 9 AM, its anchors follow later as `⚓ More S
 
 `⚠️ big underdog` marks passing and rushing anchors on a team getting 7+ points (in 2025–26, QB 175+ yards fell from 74% to 52% for big underdogs).
 
-## Changes: ❌ and ✅
+## ❌ when an anchor goes bad
 
-All day until kickoff, any anchor that goes bad gets its own message:
+From the morning list until kickoff, any anchor that goes bad gets its own message. Nothing is sent if all is well.
 
 ```
 ❌ 1:00PM anchor Henry (BAL) 40+ rush yds: listed questionable. Swap it out, or cash out if it's on a ticket.
 ```
 
-About 75 minutes before each batch kicks off (after teams announce who's inactive), it also re-checks the lines and confirms the rest:
-
-```
-✅ 1:00PM anchors: all 7 still good. Nobody's listed hurt and every line is up.
-```
-```
-1:00PM anchors · final check
-❌ Henry (BAL) 40+ rush yds: line pulled, he may be out
-✅ the other 6 are good
-Swap those out, or cash out if they're on a ticket.
-```
-
-Injury lists are checked every 15 minutes (free). Lines are only re-checked in that last 75 minutes, to save credits.
+An anchor goes bad when he gets listed hurt, a key teammate does (starting QB, top receiver, top running back), or the book pulls his line (books pull props for players who won't play). Injury lists are checked every 15 minutes (free). Lines are re-checked in the last 75 minutes before kickoff, after inactives come out.
 
 ## Results
 
@@ -111,7 +99,7 @@ From then on it runs on its own every 15 minutes.
 | `MAX_LEGS` | `0` (all) | Most anchors listed per batch |
 | `TICKETS` | `0` (off) | Turn on auto-built tickets (see CLAUDE.md) |
 | `TOP_ONLY` | `true` | `false` = allow backups and part-timers too |
-| `CHECK_MINUTES` | `75` | When the final ✅/❌ check starts before kickoff |
+| `CHECK_MINUTES` | `75` | When line re-checks start before kickoff |
 | `TELEGRAM_SILENT` | `false` | `true` = no sound |
 
 ## Credits

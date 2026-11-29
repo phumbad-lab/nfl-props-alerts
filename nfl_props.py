@@ -771,7 +771,7 @@ def watch_anchors(state, picks, now, logs_cache, espn):
     """Owner Nov 29: after the morning list, tell him when an anchor changes. Every run until
     each game kicks off: injury lists (free) for the player and his team's key players. From
     CHECK_MINUTES before a batch's first kickoff (inactives come ~90 min before): also re-pull
-    the anchors' lines (books pull props for players who won't play) and send one ✅/❌ summary."""
+    the anchors' lines (books pull props for players who won't play). Only ❌ messages."""
     live = [p for p in picks if not p.get("result") and not p.get("skip") and p.get("batch")
             and now < parse_iso(p["kickoff"])]
     if not live:
@@ -817,31 +817,10 @@ def watch_anchors(state, picks, now, logs_cache, espn):
             if why:
                 newly.append((r, why))
                 dropped[key(r)] = why
+        # Owner Nov 29: no ✅ confirmations, only a ❌ when an anchor goes bad.
         label = fmt_time(batch, now)
-        rec = checks.setdefault(batch, {"sent": False})
-        if in_window and not rec["sent"]:
-            # The pre-kickoff summary: everything still standing, plus anything new.
-            standing = [r for r in rows if key(r) not in dropped]
-            earlier = len([r for r in rows if key(r) in dropped]) - len(newly)
-            if not newly and not standing:
-                msg = None  # everything was already dropped (and he was told then)
-            elif not newly:
-                msg = f"✅ {label} anchors: {len(standing)} still good. Nobody's listed hurt and every line is up."
-                if earlier:
-                    msg += f" ({earlier} dropped earlier)"
-            else:
-                lines = [f"{label} anchors · final check"]
-                lines += [f"❌ {name(r)}: {why}" for r, why in newly]
-                if standing:
-                    lines.append(f"✅ the other {len(standing)} are good")
-                lines.append("Swap those out, or cash out if they're on a ticket.")
-                msg = "\n".join(lines)
-            if msg:
-                send_push(msg)
-            rec["sent"] = True
-        else:
-            for r, why in newly:
-                send_push(f"❌ {label} anchor {name(r)}: {why}. Swap it out, or cash out if it's on a ticket.")
+        for r, why in newly:
+            send_push(f"❌ {label} anchor {name(r)}: {why}. Swap it out, or cash out if it's on a ticket.")
     cutoff = iso(now - timedelta(days=3))
     state["anchor_checks"] = {k: v for k, v in checks.items() if k >= cutoff}
     live_keys = {key(r) for r in live}
