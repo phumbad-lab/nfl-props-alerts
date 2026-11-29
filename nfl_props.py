@@ -37,6 +37,7 @@ Environment variables (secrets/variables in the GitHub repo):
   TICKET_MAX          Longest ticket payout (default +300)
   FUN_MIN             The fun ticket pays at least this (default +300); 0 = no fun ticket
   FUN_PRICE_MAX       Longest single-leg price allowed on the fun ticket (default +200)
+  CHECK_MINUTES       Final ✅/❌ ticket check starts this long before kickoff (default 75)
   FORCE               "true" = alert the matching games now, even if far off or already sent
   TEST_PUSH           "true" = send a test message and stop
 """
@@ -95,6 +96,7 @@ TICKET_MIN = int(env("TICKET_MIN", "100").lstrip("+"))
 TICKET_MAX = int(env("TICKET_MAX", "300").lstrip("+"))
 FUN_MIN = int(env("FUN_MIN", "300").lstrip("+"))
 FUN_PRICE_MAX = int(env("FUN_PRICE_MAX", "200").lstrip("+"))
+CHECK_MINUTES = int(env("CHECK_MINUTES", "75"))  # final check starts this long before a batch
 BATCH_MINUTES = 90  # kickoffs this close together are one batch (1 PM, 4 PM, night)
 FORCE = env("FORCE", "false").lower() in ("1", "true", "yes")
 TEST_PUSH = env("TEST_PUSH", "false").lower() in ("1", "true", "yes")
@@ -138,7 +140,7 @@ def show_team(abbr):
 
 PICK_FIELDS = ["date", "kickoff", "event_id", "game_id", "game", "player", "player_id", "team",
                "stat", "threshold", "book", "price", "needs", "hits", "games", "season_hits",
-               "season_games", "l5_hits", "est", "edge", "flags", "actual", "result"]
+               "season_games", "l5_hits", "est", "edge", "flags", "actual", "result", "skip"]
 TICKET_FIELDS = ["date", "batch", "kickoff", "ticket", "book", "price", "win_est", "legs",
                  "actuals", "result"]
 
@@ -408,8 +410,41 @@ def find_game(schedule, home, away, commence):
     return None
 
 
-def injury_status(season, week):
-    """{player_id: 'Out'/'Doubtful'/'Questionable'} for that week, if nflverse has it yet."""
+ESPN_INJURIES = "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries"
+ESPN_FEED_MIN = 60  # a smaller feed is almost surely a bad fetch
+
+
+def espn_injuries():
+    """{team: {name_key: status}} from ESPN's NFL injury report (unofficial, free), or None if it
+    couldn't be read. Anyone on it (Questionable, Doubtful, Out, IR...) counts as listed."""
+    try:
+        req = urllib.request.Request(ESPN_INJURIES, headers={"User-Agent": "nfl-props-alerts/1.0"})
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            feed = json.loads(resp.read().decode("utf-8")).get("injuries", [])
+    except Exception as e:
+        print(f"Couldn't load ESPN injuries ({e}); using nflverse's report only.")
+        return None
+    if sum(len(t.get("injuries", [])) for t in feed) < ESPN_FEED_MIN:
+        print("ESPN injury feed looks incomplete; using nflverse's report only.")
+        return None
+    out = {}
+    for team in feed:
+        ab = TEAM_ABBR.get((team.get("displayName") or "").lower())
+        if not ab:
+            continue
+        for inj in team.get("injuries", []):
+            ath = inj.get("athlete") or {}
+            status = (inj.get("status") or "").strip()
+            if not status or status.lower() == "active":
+                continue
+            name = ath.get("displayName") or f"{ath.get('firstName', '')} {ath.get('lastName', '')}"
+            out.setdefault(ab, {})[name_key(name)] = status
+    print(f"ESPN injuries: {sum(len(v) for v in out.values())} players listed on {len(out)} teams")
+    return out
+
+
+def nflverse_injuries(season, week):
+    """{player_id: status} from nflverse's weekly report (can lag a day)."""
     rows = fetch_csv(f"https://github.com/nflverse/nflverse-data/releases/download/injuries/injuries_{season}.csv",
                      f"injuries_{season}.csv")
     out = {}
@@ -419,12 +454,61 @@ def injury_status(season, week):
     return out
 
 
+class Injuries:
+    """Who's listed hurt, from ESPN (fresh) plus nflverse (backup)."""
+
+    def __init__(self, espn, nflverse_by_id):
+        self.espn = espn or {}
+        self.nv = nflverse_by_id or {}
+
+    def status(self, pid, name, team):
+        return self.espn.get(team, {}).get(name_key(name)) or self.nv.get(pid, "")
+
+
+def key_players(logs, team):
+    """The team's current starting QB (most attempts in its latest game), top receiver (most
+    targets over its last 3 games) and top running back (most carries over its last 3 games)."""
+    rows = [r for r in logs.rows if r["team"] == team and r["_season"] == logs.season]
+    weeks = sorted({r["_week"] for r in rows})
+    if not weeks:
+        return []
+    last, last3 = weeks[-1], set(weeks[-3:])
+    out = []
+    qbs = [r for r in rows if r["_week"] == last and r.get("position") == "QB"]
+    if qbs:
+        q = max(qbs, key=lambda r: num(r.get("attempts")))
+        if num(q.get("attempts")) >= 10:
+            out.append((q["player_id"], q["player_display_name"], "QB"))
+    for pos, col, role in ((("WR", "TE"), "targets", "WR1"), (("RB",), "carries", "RB1")):
+        tot = {}
+        for r in rows:
+            if r["_week"] in last3 and r.get("position") in pos:
+                tot.setdefault((r["player_id"], r["player_display_name"]), 0.0)
+                tot[(r["player_id"], r["player_display_name"])] += num(r.get(col))
+        if tot:
+            (pid, name), _ = max(tot.items(), key=lambda kv: kv[1])
+            out.append((pid, name, role))
+    return out
+
+
+def blocked_teams(logs, teams, injuries):
+    """{team: 'QB'/'WR1'/'RB1'} for teams with a key player listed hurt (owner Nov 29: skip that
+    team's legs, since its game logs come from games with him)."""
+    out = {}
+    for t in teams:
+        for pid, name, role in key_players(logs, t):
+            if injuries.status(pid, name, t):
+                out.setdefault(t, role)
+    return out
+
+
 # ---------- picking legs ----------
 
-def judge(legs, logs, teams, spread_for, injuries):
-    """Score every line on the board; return the ones worth alerting, best first, and the
-    players we couldn't match."""
+def judge(legs, logs, teams, spread_for, injuries, blocked):
+    """Score every line on the board; return the ones worth alerting, best first, the ticket
+    pool, the players we couldn't match, and the legs skipped for injuries (kept for grading)."""
     best = {}  # (player_id, stat) -> best leg for that player/stat
+    skipped = {}  # same, for legs that would have alerted but were skipped
     pool = []  # every book's price that beats the estimate, for building tickets
     unmatched = set()
     for (odds_name, stat, threshold), books in legs.items():
@@ -432,10 +516,10 @@ def judge(legs, logs, teams, spread_for, injuries):
         if not pid:
             unmatched.add(odds_name)
             continue
-        status = injuries.get(pid, "")
-        if status in ("Out", "Doubtful"):
-            continue
         rec = logs.record(pid, stat, threshold)
+        status = injuries.status(pid, rec["name"], rec["team"])
+        skip = ("player listed " + status.lower()) if status else (
+            f"{blocked[rec['team']]} listed hurt" if rec["team"] in blocked else "")
         if rec["games"] < MIN_GAMES:
             continue
         # best price across the books (the longest one pays more)
@@ -445,27 +529,27 @@ def judge(legs, logs, teams, spread_for, injuries):
         est = (rec["hits"] + PRIOR_GAMES * need) / (rec["games"] + PRIOR_GAMES)
         edge = est - need
         flags = []
-        if status == "Questionable":
-            flags.append("❓Q")
         team = rec["team"]
         if stat in BIG_DOG_STATS and spread_for.get(team) is not None and spread_for[team] <= -BIG_DOG:
             flags.append("⚠️ big underdog")
         # Ticket pool: the same estimate against each book's own price.
         for b, v in books.items():
-            if PRICE_MIN <= v["price"] <= FUN_PRICE_MAX and est - needs(v["price"]) >= EDGE:
+            if not skip and PRICE_MIN <= v["price"] <= FUN_PRICE_MAX and est - needs(v["price"]) >= EDGE:
                 pool.append(dict(rec, player_id=pid, stat=stat, threshold=threshold, book=b,
                                  price=v["price"], link=v.get("link"), needs=needs(v["price"]),
-                                 est=est, edge=est - needs(v["price"]), flags=flags))
+                                 est=est, edge=est - needs(v["price"]), flags=flags,
+                                 odds_name=odds_name))
         if not (PRICE_MIN <= price <= PRICE_MAX) or edge < EDGE:
             continue
         leg = dict(rec, player_id=pid, stat=stat, threshold=threshold, book=book, price=price,
                    link=info.get("link"), needs=need, est=est, edge=edge, flags=flags,
-                   other={b: v["price"] for b, v in books.items() if b != book})
+                   other={b: v["price"] for b, v in books.items() if b != book}, skip=skip)
         k = (pid, stat)
-        if k not in best or leg["edge"] > best[k]["edge"]:
-            best[k] = leg
+        target = skipped if skip else best
+        if k not in target or leg["edge"] > target[k]["edge"]:
+            target[k] = leg
     ranked = sorted(best.values(), key=lambda l: (-l["edge"], -l["est"]))
-    return ranked, unmatched, pool
+    return ranked, unmatched, pool, sorted(skipped.values(), key=lambda l: -l["edge"])
 
 
 def leg_title(leg):
@@ -570,6 +654,96 @@ def ticket_message(batch_label, n, kind, book, legs, dec, win, n_games):
     return "\n".join(lines)
 
 
+def final_check(state, tickets, now, logs_cache):
+    """About CHECK_MINUTES before each batch: re-pull the ticket legs' lines and the injury
+    report. One ✅/❌ message per batch, then a ❌ update if a ticket goes bad before kickoff."""
+    pending = {}
+    for t in tickets:
+        if t.get("result"):
+            continue
+        ko = parse_iso(t["kickoff"])
+        if ko - timedelta(minutes=CHECK_MINUTES) <= now < ko:
+            pending.setdefault(t["kickoff"], []).append(t)
+    if not pending:
+        return
+    logs = logs_cache()
+    espn = espn_injuries()
+    nv = {}
+    season = season_of(now)
+    boards = {}  # event_id -> extract_legs()
+
+    def board(event_id, markets):
+        if event_id not in boards:
+            data, _ = api_get(f"/sports/{SPORT}/events/{event_id}/odds", {
+                "bookmakers": ",".join(BOOKS), "markets": ",".join(sorted(markets)),
+                "oddsFormat": "american", "dateFormat": "iso"})
+            boards[event_id] = extract_legs(data) if data else None
+        return boards[event_id]
+
+    checks = state.setdefault("checks", {})
+    for kickoff, ts in sorted(pending.items()):
+        markets_by_event = {}
+        for t in ts:
+            for l in ticket_legs(t):
+                mk = next(k for k, v in MARKETS.items() if v[0] == l["stat"])
+                markets_by_event.setdefault(l.get("event_id"), set()).add(mk)
+        rec = checks.setdefault(kickoff, {"sent": False, "bad": []})
+        if rec["sent"]:
+            ts = [t for t in ts if t["ticket"] not in rec["bad"]]  # already ❌: stop spending credits
+            if not ts:
+                continue
+        verdicts = {}
+        for t in ts:
+            book = {v: k for k, v in BOOK_SHORT.items()}.get(t["book"], t["book"])
+            problems = []
+            for l in ticket_legs(t):
+                week = next((g["_week"] for g in logs.by_player.get(l["player_id"], []) if g["_season"] == season), None)
+                if week not in nv:
+                    nv[week] = nflverse_injuries(season, week) if week else {}
+                inj = Injuries(espn, nv[week])
+                status = inj.status(l["player_id"], l["name"], l["team"])
+                if status:
+                    problems.append(f"{last_name(l['name'])} ({show_team(l['team'])}) listed {status.lower()}")
+                    continue
+                if blocked_teams(logs, (l["team"],), inj):
+                    problems.append(f"a key {show_team(l['team'])} player is listed hurt")
+                    continue
+                if l.get("event_id") and l.get("odds_name"):
+                    b = board(l["event_id"], markets_by_event[l["event_id"]])
+                    # Pulled = the book has no line at all left for him in that stat (an alt
+                    # number moving or disappearing alone doesn't count).
+                    if b is not None and not any(k[0] == l["odds_name"] and k[1] == l["stat"] and book in v
+                                                 for k, v in b.items()):
+                        problems.append(f"{last_name(l['name'])} ({show_team(l['team'])}) line pulled, he may be out")
+            verdicts[t["ticket"]] = problems
+        label = fmt_time(kickoff, now)
+        if not rec["sent"]:
+            if not any(verdicts.values()):
+                lines = [f"✅ {label} tickets: all good. Nobody's listed hurt and every line is still up."]
+            else:
+                lines = [f"{label} tickets · final check"]
+            for t in ts:
+                probs = verdicts[t["ticket"]]
+                name = "Fun ticket" if t["ticket"] == "fun" else f"Ticket {t['ticket'][1:]}"
+                if probs:
+                    lines.append(f"❌ {name} ({t['book']} {t['price']}): {'; '.join(probs)}. Skip it, or cash out if you're in.")
+                elif any(verdicts.values()):
+                    lines.append(f"✅ {name} ({t['book']} {t['price']}): good")
+            send_push("\n".join(lines))
+            rec["sent"] = True
+            rec["bad"] = [k for k, v in verdicts.items() if v]
+        else:
+            for t in ts:
+                probs = verdicts[t["ticket"]]
+                if probs and t["ticket"] not in rec["bad"]:
+                    name = "Fun ticket" if t["ticket"] == "fun" else f"Ticket {t['ticket'][1:]}"
+                    send_push(f"❌ {label} {name} ({t['book']} {t['price']}): {'; '.join(probs)}. "
+                              f"Cash out if you're in.")
+                    rec["bad"].append(t["ticket"])
+    cutoff = iso(now - timedelta(days=3))
+    state["checks"] = {k: v for k, v in checks.items() if k >= cutoff}
+
+
 def batches(games):
     """Group games whose kickoffs are within BATCH_MINUTES of the batch's first game."""
     out = []
@@ -633,12 +807,13 @@ def save_tickets(rows):
 
 
 def ticket_legs(t):
-    """legs column: 'game_id|player_id|stat|threshold|name|team' joined by ';'."""
+    """legs column: 'game_id|player_id|stat|threshold|name|team|event_id|odds_name' joined by ';'."""
+    keys = ("game_id", "player_id", "stat", "threshold", "name", "team", "event_id", "odds_name")
     out = []
     for part in (t.get("legs") or "").split(";"):
         bits = part.split("|")
-        if len(bits) == 6:
-            out.append(dict(zip(("game_id", "player_id", "stat", "threshold", "name", "team"), bits)))
+        if len(bits) >= 6:
+            out.append(dict(zip(keys, bits)))
     return out
 
 
@@ -689,6 +864,8 @@ def grade(picks, tickets, now, logs_cache):
 
 
 def results_message(picks, tickets, day):
+    skipped_rows = [p for p in picks if p["date"] == day and p.get("skip")]
+    picks = [p for p in picks if not p.get("skip")]
     rows = [p for p in picks if p["date"] == day]
     wins = sum(p["result"] == "WIN" for p in rows)
     losses = sum(p["result"] == "LOSS" for p in rows)
@@ -704,6 +881,10 @@ def results_message(picks, tickets, day):
         w = sum(p["result"] == "WIN" for p in graded)
         expected = sum(float(p["est"]) for p in graded) / len(graded)
         lines.append(f"Season: {w}-{len(graded) - w} ({pct(w / len(graded))}) · the numbers expected {pct(expected)}")
+    if skipped_rows:
+        sw = sum(p["result"] == "WIN" for p in skipped_rows)
+        sl = sum(p["result"] == "LOSS" for p in skipped_rows)
+        lines.append(f"Skipped for injuries: {sw}-{sl} (would have)")
     day_t = [t for t in tickets if t["date"] == day]
     if day_t:
         tw = sum(t["result"] == "WIN" for t in day_t)
@@ -756,7 +937,10 @@ def run(state, now):
     save_picks(picks)
     save_tickets(tickets)
 
-    # 2) find games to alert (listing events is free)
+    # 2) final ✅/❌ check on tickets about to kick off
+    final_check(state, tickets, now, lambda: logs_for(season_of(now)))
+
+    # 3) find games to alert (listing events is free)
     events, _ = api_get(f"/sports/{SPORT}/events", {"dateFormat": "iso"})
     todo, forced_teams = [], set()
     for ev in sorted(events or [], key=lambda e: e["commence_time"]):
@@ -779,7 +963,8 @@ def run(state, now):
     season = season_of(now)
     logs = logs_for(season)
     schedule = load_schedule()
-    injuries_by_week = {}
+    nv_by_week = {}
+    espn = espn_injuries()
     by_game, remaining = [], None
 
     for ev in sorted(todo, key=lambda e: e["commence_time"]):
@@ -807,9 +992,11 @@ def run(state, now):
         except ValueError:
             pass
         week = game.get("week")
-        if week and week not in injuries_by_week:
-            injuries_by_week[week] = injury_status(season, week)
-        ranked, unmatched, pool = judge(legs, logs, {home, away}, spread_for, injuries_by_week.get(week, {}))
+        if week and week not in nv_by_week:
+            nv_by_week[week] = nflverse_injuries(season, week)
+        injuries = Injuries(espn, nv_by_week.get(week, {}))
+        blocked = blocked_teams(logs, (home, away), injuries)
+        ranked, unmatched, pool, skipped = judge(legs, logs, {home, away}, spread_for, injuries, blocked)
         for leg in pool:
             leg["game"] = ev["id"]
             leg["game_id"] = game.get("game_id", "")
@@ -821,7 +1008,11 @@ def run(state, now):
             body = "\n".join(leg_lines(l) for l in shown)
         else:
             body = "No legs beat their price in your range. Skip this one."
-        msg = f"{title}\n{body}"
+        notes = [f"Skipped all {show_team(t)} legs (injury)" for t in sorted(blocked)]
+        n_players = len({l["player_id"] for l in skipped if l["team"] not in blocked})
+        if n_players:
+            notes.append(f"Skipped {n_players} player{'s' if n_players > 1 else ''} listed hurt")
+        msg = f"{title}\n{body}" + ("\n" + " · ".join(notes) if notes else "")
         if unmatched:
             print(f"Not matched to game logs: {', '.join(sorted(unmatched))}")
         print(f"Alerted {away}@{home}: {len(shown)} legs")
@@ -829,7 +1020,7 @@ def run(state, now):
         by_game.append({"kickoff": ev["commence_time"], "pool": pool})
         state["alerted"][ev["id"]] = {"kickoff": ev["commence_time"], "legs": len(shown), "at": iso(now)}
         day = parse_iso(ev["commence_time"]).astimezone(LOCAL_TZ).date().isoformat()
-        for l in shown:
+        for l in shown + skipped:
             picks.append({
                 "date": day, "kickoff": ev["commence_time"], "event_id": ev["id"],
                 "game_id": game.get("game_id", ""), "game": f"{away}@{home}", "player": l["name"],
@@ -839,7 +1030,7 @@ def run(state, now):
                 "games": l["games"], "season_hits": l["season_hits"],
                 "season_games": l["season_games"], "l5_hits": l["l5_hits"],
                 "est": f"{l['est']:.3f}", "edge": f"{l['edge']:.3f}", "flags": " ".join(l["flags"]),
-                "actual": "", "result": ""})
+                "actual": "", "result": "", "skip": l.get("skip", "")})
         save_picks(picks)
 
     for batch in batches(by_game):
@@ -860,7 +1051,7 @@ def run(state, now):
                 "ticket": "fun" if kind == "fun" else f"T{n}", "book": BOOK_SHORT.get(book, book),
                 "price": american(dec), "win_est": f"{win:.3f}",
                 "legs": ";".join(f"{l['game_id']}|{l['player_id']}|{l['stat']}|{l['threshold']}|{l['name']}|{l['team']}"
-                                 for l in legs_),
+                                 f"|{l['game']}|{l['odds_name']}" for l in legs_),
                 "actuals": "", "result": ""})
         save_tickets(tickets)
 
@@ -876,6 +1067,10 @@ def run(state, now):
 def main():
     if TEST_PUSH:
         send_push("NFL props bot is connected ✅")
+        inj = espn_injuries()  # shows in the Actions log whether the injury feed reads OK
+        if inj:
+            sample = [(t, k, v) for t, d in sorted(inj.items()) for k, v in d.items()][:5]
+            print("Sample:", sample)
         return
     if not ODDS_API_KEY:
         sys.exit("Missing ODDS_API_KEY.")

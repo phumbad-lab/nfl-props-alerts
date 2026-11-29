@@ -17,9 +17,24 @@ Odunze (CHI) 25+ rec yds · FD -420
 - **First line:** the game, kickoff (Eastern), the favorite and spread, the total. Outdoor games say `outdoors (check wind)`. Wind of 15+ mph hurt passing legs a lot in the 2025–26 logs.
 - **Each leg:** last name, team, the line, and the best price between the two books. Tap the price to open that bet on your slip.
 - **Second line:** how often he cleared it. `25/26` = last season + this season, `this yr`, `L5` = last 5 games. Then **our estimate vs what the price needs**.
-- `❓Q` = questionable on the injury report. Players listed Out or Doubtful are skipped.
+- **Injuries are handled for you.** Any player on the injury report (questionable or worse) is skipped. If a team's starting QB, top receiver or top running back is on it, all of that team's legs are skipped. The alert just says `Skipped all DET legs (injury)`.
 - `⚠️ big underdog` on passing and rushing legs when his team is getting 7+ points. In 2025–26, QB 175+ yards fell from 74% to 52% for big underdogs.
 - If nothing beats its price, you get `No legs beat their price in your range. Skip this one.`
+
+### Final check: ✅ or ❌
+
+About 75 minutes before each batch kicks off (after teams announce who's inactive), the bot re-checks every ticket:
+
+```
+✅ 1:00PM tickets: all good. Nobody's listed hurt and every line is still up.
+```
+```
+1:00PM tickets · final check
+✅ Ticket 1 (FD +125): good
+❌ Ticket 2 (DK +140): Henry (BAL) line pulled, he may be out. Skip it, or cash out if you're in.
+```
+
+If something changes after that and before kickoff, you get one more `❌ … Cash out if you're in.` A ticket goes ❌ when a player on it gets listed hurt, a key teammate does, or the book pulls his line (books pull props for players who won't play).
 
 ### Tickets
 
@@ -85,7 +100,7 @@ Secrets don't carry over from the NHL repo, so add them again here.
 
 Then try a real one: **Run workflow**, type a team in **teams** (e.g. `DET`), tick **force**. You'll get that game's alert right away, even if it's days off. Alt lines usually post a few days before the game.
 
-From then on it runs on its own every hour.
+From then on it runs on its own every 15 minutes.
 
 ## Settings (optional)
 
@@ -106,6 +121,7 @@ From then on it runs on its own every hour.
 | `TICKET_MAX` | `300` | Longest ticket payout (+300) |
 | `FUN_MIN` | `300` | Fun ticket pays at least this; `0` = no fun ticket |
 | `FUN_PRICE_MAX` | `200` | Longest single leg allowed on the fun ticket (+200) |
+| `CHECK_MINUTES` | `75` | When the final ✅/❌ check starts before kickoff |
 | `TELEGRAM_SILENT` | `false` | `true` = no sound |
 
 ## Credits
@@ -126,9 +142,9 @@ A player traded this week shows as not matched until he's played a game for his 
 ## Files
 
 - `nfl_props.py`: the bot
-- `.github/workflows/nfl-props.yml`: runs it every hour
+- `.github/workflows/nfl-props.yml`: runs it every 15 minutes
 - `picks.csv`, `tickets.csv`, `state.json`: written by the bot. Don't edit or upload them.
 - `nicknames.csv`: name fixes (you edit this one)
 - `CLAUDE.md`: working notes for Claude
 
-Data: player game logs, schedules, spreads and injury reports from [nflverse](https://github.com/nflverse) (free). Odds from [The Odds API](https://the-odds-api.com).
+Data: player game logs, schedules, spreads and injury reports from [nflverse](https://github.com/nflverse) (free), plus ESPN's injury report. Odds from [The Odds API](https://the-odds-api.com).

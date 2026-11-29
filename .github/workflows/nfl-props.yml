@@ -2,9 +2,10 @@ name: NFL props alerts
 
 on:
   schedule:
-    # Every hour. A game alerts once, when it's within LOOKAHEAD_HOURS (default 6) of kickoff.
-    # The same run grades finished games and sends results once nflverse posts box scores.
-    - cron: "23 * * * *"
+    # Every 15 minutes. A game alerts once, when it's within LOOKAHEAD_HOURS (default 6) of kickoff;
+    # tickets get a final ✅/❌ check from CHECK_MINUTES (75) before kickoff. The same run grades
+    # finished games and sends results once nflverse posts box scores.
+    - cron: "8,23,38,53 * * * *"
   workflow_dispatch:
     inputs:
       teams:
@@ -58,6 +59,7 @@ jobs:
           TICKET_MAX: ${{ vars.TICKET_MAX }}
           FUN_MIN: ${{ vars.FUN_MIN }}
           FUN_PRICE_MAX: ${{ vars.FUN_PRICE_MAX }}
+          CHECK_MINUTES: ${{ vars.CHECK_MINUTES }}
 
       - name: Save alert state and picks
         if: ${{ !inputs.test_push }}
