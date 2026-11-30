@@ -106,6 +106,7 @@ TICKET_LEG_MIN = int(env("TICKET_LEG_MIN", "-800"))  # shortest price a ticket l
 TICKET_MAX = int(env("TICKET_MAX", "300").lstrip("+"))
 FUN_MIN = int(env("FUN_MIN", "0").lstrip("+"))
 FUN_PRICE_MAX = int(env("FUN_PRICE_MAX", "200").lstrip("+"))
+FUN_BOOK = env("FUN_BOOK", "").lower()  # e.g. "draftkings": fun ticket from that book only
 TOP_ONLY = env("TOP_ONLY", "true").lower() in ("1", "true", "yes")
 INJURY_CONFIRM = timedelta(minutes=10)  # a new listing must hold this long (ESPN's feed blinks)
 INJURY_CLEAR = timedelta(minutes=30)    # and must be gone this long before he counts as off it
@@ -682,10 +683,18 @@ def build_tickets(pool, n_games):
         used |= {l["player_id"] for l in t[2]}
     if FUN_MIN > 0:
         # Owner Nov 29: the fun ticket has 3 legs minimum (up to 4).
-        fun = [l for l in pool if PRICE_MIN <= l["price"]]
+        fun = [l for l in pool if l["price"] >= -500 and (not FUN_BOOK or l["book"] == FUN_BOOK)]
+        print(f"Fun ticket pool: {len(fun)} legs")
+        for l in sorted(fun, key=lambda l: -l["est"])[:15]:
+            print(f"  {l['name']} {l['threshold']}+ {l['stat']} {l['book']} {l['price']} "
+                  f"rec {l['hits']}/{l['games']} est {l['est']:.2f} needs {l['needs']:.2f}")
         t = best_ticket(fun, n_games, decimal(FUN_MIN), 1e9, used, sizes=(3, 4))
         if t:
             out.append(("fun",) + t[1:])
+            print("Fun ticket:", [(l["name"], l["threshold"], l["stat"], l["price"]) for l in t[2]],
+                  f"pays {american(t[3])} wins {t[4]:.2f}")
+        else:
+            print("No fun ticket fits.")
     return out
 
 

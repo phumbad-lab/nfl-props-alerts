@@ -16,6 +16,14 @@ on:
         description: "Alert those games now, even if kickoff is days away or already alerted"
         type: boolean
         default: false
+      fun_min:
+        description: "Also build a fun ticket paying at least this, e.g. 300 (blank = off)"
+        type: string
+        default: ""
+      fun_book:
+        description: "Fun ticket from one book only: draftkings or fanduel (blank = either)"
+        type: string
+        default: ""
       test_push:
         description: "Just send a test Telegram message"
         type: boolean
@@ -59,7 +67,8 @@ jobs:
           TICKET_MAX: ${{ vars.TICKET_MAX }}
           LEG_HIT_MIN: ${{ vars.LEG_HIT_MIN }}
           TICKET_LEG_MIN: ${{ vars.TICKET_LEG_MIN }}
-          FUN_MIN: ${{ vars.FUN_MIN }}
+          FUN_MIN: ${{ inputs.fun_min || vars.FUN_MIN }}
+          FUN_BOOK: ${{ inputs.fun_book || vars.FUN_BOOK }}
           FUN_PRICE_MAX: ${{ vars.FUN_PRICE_MAX }}
           CHECK_MINUTES: ${{ vars.CHECK_MINUTES }}
           TOP_ONLY: ${{ vars.TOP_ONLY }}
