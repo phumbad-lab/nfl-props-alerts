@@ -24,7 +24,8 @@ Environment variables (secrets/variables in the GitHub repo):
   TELEGRAM_SILENT     "true" = send without sound (default false)
   TEAMS               Optional filter, e.g. "DET,CHI" or "Lions,Bears". Empty = every game.
   BOOKS               Default "draftkings,fanduel"
-  MORNING_HOUR        On game days, the whole day's anchors go out at this hour ET (default 9)
+  MORNING_HOUR        On game days, the whole day's anchors go out at this hour ET (default 7);
+                      results also wait until this hour, so nothing pings overnight
   PRICE_MIN           Anchors: shortest price, at the better of the two books (default -400)
   PRICE_MAX           Anchors: longest price (default -150)
   ANCHOR_HIT_MIN      Anchors: the player's record must be at least this % (default 85)
@@ -88,7 +89,7 @@ TELEGRAM_CHAT_ID = env("TELEGRAM_CHAT_ID", "")
 SILENT = env("TELEGRAM_SILENT", "false").lower() in ("1", "true", "yes")
 TEAMS = [t.strip().lower() for t in env("TEAMS", "").split(",") if t.strip()]
 BOOKS = [b.strip().lower() for b in env("BOOKS", "draftkings,fanduel").split(",") if b.strip()]
-MORNING_HOUR = int(env("MORNING_HOUR", "9"))  # game days: the day's anchors go out at this hour ET
+MORNING_HOUR = int(env("MORNING_HOUR", "7"))  # game days: the day's anchors go out at this hour ET
 PRICE_MIN = int(env("PRICE_MIN", "-400"))  # anchors: shortest price (at the better book)
 PRICE_MAX = int(env("PRICE_MAX", "-150"))  # anchors: longest price
 ANCHOR_HIT_MIN = float(env("ANCHOR_HIT_MIN", "85")) / 100  # anchors: his record must be this or better
@@ -1035,55 +1036,31 @@ def grade(picks, tickets, now, logs_cache):
     return sorted(finished)
 
 
-def results_message(picks, tickets, day):
-    skipped_rows = [p for p in picks if p["date"] == day and p.get("skip")]
-    picks = [p for p in picks if not p.get("skip")]
-    rows = [p for p in picks if p["date"] == day]
+def is_anchor(p):
+    """Anchor rows have a batch; older rows (per-game alerts, skipped legs) don't count."""
+    return bool(p.get("batch")) and not p.get("skip")
+
+
+def results_message(picks, day):
+    """Owner Nov 30: "I just want anchors" — no skipped-leg or ticket records."""
+    rows = [p for p in picks if p["date"] == day and is_anchor(p)]
+    if not rows:
+        return None
     wins = sum(p["result"] == "WIN" for p in rows)
     losses = sum(p["result"] == "LOSS" for p in rows)
     label = datetime.strptime(day, "%Y-%m-%d").strftime("%a %b %-d")
     lines = [f"NFL anchors: {label} · {wins}-{losses}"]
     for p in rows:
         mark = {"WIN": "✅", "LOSS": "❌"}.get(p["result"], "➖")
-        words = STAT_WORDS[p["stat"]]
         actual = p["actual"] if p["actual"] else "didn't play"
-        lines.append(f"{mark} {last_name(p['player'])} ({show_team(p['team'])}) {p['threshold']}+ {words}: {actual}")
-    graded = [p for p in picks if p["result"] in ("WIN", "LOSS")]
+        lines.append(f"{mark} {last_name(p['player'])} ({show_team(p['team'])}) {p['threshold']}+ {STAT_WORDS[p['stat']]}: {actual}")
+    graded = [p for p in picks if is_anchor(p) and p["result"] in ("WIN", "LOSS")]
     if graded:
         w = sum(p["result"] == "WIN" for p in graded)
         expected = sum(float(p["est"]) for p in graded) / len(graded)
         lines.append(f"Anchors season: {w}-{len(graded) - w} ({pct(w / len(graded))}) · the numbers expected {pct(expected)}")
-    for label_, test in (("Skipped for injuries", lambda r: r != "not a top player"),
-                         ("Skipped, not top players", lambda r: r == "not a top player")):
-        rs = [p for p in skipped_rows if test(p["skip"])]
-        if rs:
-            sw = sum(p["result"] == "WIN" for p in rs)
-            sl = sum(p["result"] == "LOSS" for p in rs)
-            lines.append(f"{label_}: {sw}-{sl} (would have)")
-    day_t = [t for t in tickets if t["date"] == day]
-    if day_t:
-        tw = sum(t["result"] == "WIN" for t in day_t)
-        tl = sum(t["result"] == "LOSS" for t in day_t)
-        lines.append("")
-        lines.append(f"Tickets: {tw}-{tl}")
-        for t in day_t:
-            mark = {"WIN": "✅", "LOSS": "❌"}.get(t["result"], "➖")
-            legs = ticket_legs(t)
-            acts = (t.get("actuals") or "").split(";")
-            parts = []
-            for i, l in enumerate(legs):
-                a = acts[i] if i < len(acts) else "?"
-                parts.append(f"{last_name(l['name'])} {l['threshold']}+ ({a})")
-            lines.append(f"{mark} {t['batch']} {t['ticket']} {t['book']} {t['price']}: " + ", ".join(parts))
-        all_t = [t for t in tickets if t["result"] in ("WIN", "LOSS")]
-        if all_t:
-            w = sum(t["result"] == "WIN" for t in all_t)
-            exp = sum(float(t["win_est"]) for t in all_t) / len(all_t)
-            lines.append(f"Tickets season: {w}-{len(all_t) - w} ({pct(w / len(all_t))}) · expected {pct(exp)}")
     return "\n".join(lines)
 
-
-# ---------- main ----------
 
 def due_today(start, now):
     """Owner Nov 29: the whole day's anchors on the morning of any game day."""
@@ -1111,10 +1088,18 @@ def run(state, now):
         return cache[season]
 
     # 1) grade finished games and send results
-    for day in grade(picks, tickets, now, lambda: logs_for(season_of(now))):
-        if day not in state["results_sent"]:
-            send_push(results_message(picks, tickets, day))
-            state["results_sent"].append(day)
+    grade(picks, tickets, now, lambda: logs_for(season_of(now)))
+    # Results wait until MORNING_HOUR so nothing pings overnight (Nov 30: Sunday's came ~4 AM).
+    if now.astimezone(LOCAL_TZ).hour >= MORNING_HOUR:
+        for day in sorted({p["date"] for p in picks if is_anchor(p)}):
+            if day in state["results_sent"]:
+                continue
+            day_rows = [p for p in picks if p["date"] == day and is_anchor(p)]
+            if day_rows and all(p.get("result") for p in day_rows):
+                msg = results_message(picks, day)
+                if msg:
+                    send_push(msg)
+                state["results_sent"].append(day)
     save_picks(picks)
     save_tickets(tickets)
 
@@ -1240,7 +1225,7 @@ def run(state, now):
             day = parse_iso(ev["commence_time"]).astimezone(LOCAL_TZ).date().isoformat()
             # A forced re-run replaces this game's earlier (ungraded) legs instead of doubling them.
             picks[:] = [p for p in picks if p.get("result") or p["event_id"] != ev["id"]]
-            for l in [a for a in shown if a in g["anchors"]] + g["skipped"]:
+            for l in [a for a in shown if a in g["anchors"]]:  # Nov 30: skipped legs aren't tracked
                 picks.append({
                     "date": day, "kickoff": ev["commence_time"], "event_id": ev["id"],
                     "game_id": game.get("game_id", ""), "game": g["label"], "player": l["name"],

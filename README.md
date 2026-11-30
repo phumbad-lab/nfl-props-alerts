@@ -1,6 +1,6 @@
 # NFL props alerts
 
-At **9 AM on every NFL game day**, this checks DraftKings and FanDuel's **alternate player lines** (the "30+ rush yds", "4+ catches" kind) for all of that day's games and sends one Telegram message of **anchors**: high-hit-rate legs at decent prices, grouped by kickoff, with links to add each one at either book. You build your own tickets from them.
+At **7 AM on every NFL game day**, this checks DraftKings and FanDuel's **alternate player lines** (the "30+ rush yds", "4+ catches" kind) for all of that day's games and sends one Telegram message of **anchors**: high-hit-rate legs at decent prices, grouped by kickoff, with links to add each one at either book. You build your own tickets from them.
 
 After that it watches every anchor until its game kicks off and sends a **❌ the moment one goes bad** (he or a key teammate gets listed hurt, or his line gets pulled). No news means they're all still good. Results are graded the next day.
 
@@ -48,18 +48,16 @@ An anchor goes bad when he gets listed hurt, a key teammate does (starting QB, t
 
 ## Results
 
-The next day (once nflverse posts box scores):
+The morning after (7 AM, never overnight):
 
 ```
-NFL anchors: Sun Nov 29 · 6-1
-✅ Swift (CHI) 30+ rush yds: 65
-❌ Rice (KC) 4+ catches: 2
-Anchors season: 21-4 (84%) · the numbers expected 86%
-Skipped for injuries: 2-1 (would have)
-Skipped, not top players: 3-2 (would have)
+NFL anchors: Sun Nov 29 · 5-1
+✅ McBride (ARI) 40+ rec yds: 67
+❌ Tucker (LV) 2+ catches: 1
+Anchors season: 5-1 (83%) · the numbers expected 85%
 ```
 
-The **Anchors season** line is the honest check: if anchors keep hitting less often than the numbers expected, the bar goes up. The skipped lines show whether the injury and top-player filters are saving losses or costing winners.
+The **Anchors season** line is the honest check: if anchors keep hitting less often than the numbers expected, the bar goes up.
 
 ## Setup (about 10 minutes, one time)
 
@@ -89,7 +87,7 @@ From then on it runs on its own every 15 minutes.
 | Variable | Default | What it does |
 |---|---|---|
 | `TEAMS` | every game | Only alert these teams, e.g. `DET,CHI` |
-| `MORNING_HOUR` | `9` | Hour (ET) the day's anchors go out on game days |
+| `MORNING_HOUR` | `7` | Hour (ET) the day's anchors and the results go out |
 | `PRICE_MIN` | `-400` | Anchors: shortest price (at the better book) |
 | `PRICE_MAX` | `-150` | Anchors: longest price |
 | `ANCHOR_HIT_MIN` | `85` | Anchors: the player's record must be at least this % |
@@ -121,7 +119,7 @@ A player traded this week shows as not matched until he's played a game for his 
 
 - `nfl_props.py`: the bot
 - `.github/workflows/nfl-props.yml`: runs it every 15 minutes
-- `picks.csv`, `tickets.csv`, `state.json`: written by the bot. Don't edit or upload them.
+- `picks.csv` (anchors and results), `state.json`: written by the bot. (`tickets.csv` only if auto tickets are turned on.) Don't edit or upload them.
 - `nicknames.csv`: name fixes (you edit this one)
 - `CLAUDE.md`: working notes for Claude
 
