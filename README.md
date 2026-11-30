@@ -21,7 +21,7 @@ Skipped (injury): all BAL legs · 2 players listed hurt
    FD -380 · DK -385
 ```
 
-If a game's lines aren't posted by 9 AM, its anchors follow later as `⚓ More Sunday anchors (these lines just posted)`.
+If a game's lines aren't posted by 7 AM, its anchors follow later as `⚓ More Sunday anchors (these lines just posted)`.
 
 - **Each anchor:** last name, team, the line, his record (last season + this season), this year, last 5, and **our estimate** of how often he'll hit it. Then each book's price; **tap a price to put that leg on that book's slip.**
 - Ranked by chance of hitting, best first. One line per player.
