@@ -11,7 +11,7 @@ Read this before changing anything. Keep it current.
 - Odds API: paid plan, 20,000 credits/month, shared with the NHL saves bot and the shots bot (`nhl-sog-hitlist`). This bot only **sends** Telegram messages; it never reads replies (`getUpdates`), so it can share the bot with the NHL saves app safely.
 
 ## How it runs
-- GitHub Actions, every 15 min (`8,23,38,53 * * * *`). Public repo = free minutes. Manual runs: `teams` + `force` to alert a game now; `test_push`.
+- GitHub Actions, triggered **every 15 min by cron-job.org** (POST to the workflow_dispatch API, same fine-grained token as the NHL jobs with Actions read/write on this repo; set up Nov 30). GitHub's own schedule (`8,23,38,53 * * * *`) is only a backup: on Nov 29–30 it ran just twice overnight and missed the morning list. If runs stop, check the cron-job.org job first (it once saved as disabled). Public repo = free minutes. Manual runs: `teams` + `force` to alert a game now; `test_push`.
 - Each run: (1) grade finished games from nflverse box scores and send results once per game day, (2) watch anchors (and tickets, if on) for changes, (3) list events (free), (4) on game days from `MORNING_HOUR` (7 ET), for each of today's games not yet alerted, pull alt lines for 6 markets in one call (~6 credits), judge, send one message per game, then ticket messages per batch of kickoffs.
 - A game with no alt lines posted yet isn't marked alerted; the next run tries again.
 - The bot commits `state.json`, `picks.csv` and `tickets.csv`. Never edit or commit them by hand.
