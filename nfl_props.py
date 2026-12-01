@@ -41,7 +41,7 @@ Environment variables (secrets/variables in the GitHub repo):
   TICKET_MAX          Longest ticket payout (default +300)
   FUN_MIN             A fun ticket paying at least this, e.g. 300 (default 0 = off)
   FUN_PRICE_MAX       Longest single-leg price allowed on the fun ticket (default +200)
-  CHECK_MINUTES       Final ✅/❌ ticket check starts this long before kickoff (default 75)
+  CHECK_MINUTES       Line re-checks start this long before kickoff (default 75)
   TOP_ONLY            "true" (default) = only each team's starting QB, lead RB, top three pass
                       catchers and kicker (by use over the team's last 3 games)
   FORCE               "true" = alert the matching games now, even if far off or already sent
@@ -839,7 +839,7 @@ def watch_anchors(state, picks, now, logs_cache, espn):
 
 def final_check(state, tickets, now, logs_cache, espn):
     """About CHECK_MINUTES before each batch: re-pull the ticket legs' lines and the injury
-    report. One ✅/❌ message per batch, then a ❌ update if a ticket goes bad before kickoff."""
+    report. Only a ❌ when a ticket goes bad; nothing when all is well."""
     pending = {}
     for t in tickets:
         if t.get("result"):
@@ -898,30 +898,16 @@ def final_check(state, tickets, now, logs_cache, espn):
                                                  for k, v in b.items()):
                         problems.append(f"{last_name(l['name'])} ({show_team(l['team'])}) line pulled, he may be out")
             verdicts[t["ticket"]] = problems
+        # Owner Nov 30: only a ❌ when something's wrong, never an "all good".
         label = fmt_time(kickoff, now)
-        if not rec["sent"]:
-            if not any(verdicts.values()):
-                lines = [f"✅ {label} tickets: all good. Nobody's listed hurt and every line is still up."]
-            else:
-                lines = [f"{label} tickets · final check"]
-            for t in ts:
-                probs = verdicts[t["ticket"]]
+        for t in ts:
+            probs = verdicts[t["ticket"]]
+            if probs and t["ticket"] not in rec["bad"]:
                 name = "Fun ticket" if t["ticket"] == "fun" else f"Ticket {t['ticket'][1:]}"
-                if probs:
-                    lines.append(f"❌ {name} ({t['book']} {t['price']}): {'; '.join(probs)}. Skip it, or cash out if you're in.")
-                elif any(verdicts.values()):
-                    lines.append(f"✅ {name} ({t['book']} {t['price']}): good")
-            send_push("\n".join(lines))
-            rec["sent"] = True
-            rec["bad"] = [k for k, v in verdicts.items() if v]
-        else:
-            for t in ts:
-                probs = verdicts[t["ticket"]]
-                if probs and t["ticket"] not in rec["bad"]:
-                    name = "Fun ticket" if t["ticket"] == "fun" else f"Ticket {t['ticket'][1:]}"
-                    send_push(f"❌ {label} {name} ({t['book']} {t['price']}): {'; '.join(probs)}. "
-                              f"Cash out if you're in.")
-                    rec["bad"].append(t["ticket"])
+                send_push(f"❌ {label} {name} ({t['book']} {t['price']}): {'; '.join(probs)}. "
+                          f"Skip it, or cash out if you're in.")
+                rec["bad"].append(t["ticket"])
+        rec["sent"] = True
     cutoff = iso(now - timedelta(days=3))
     state["checks"] = {k: v for k, v in checks.items() if k >= cutoff}
 
@@ -1112,7 +1098,7 @@ def run(state, now):
     save_picks(picks)
     save_tickets(tickets)
 
-    # 2) final ✅/❌ check on tickets about to kick off
+    # 2) watch anchors/tickets about to kick off (❌ only)
     espn = injury_book(state, now)  # every run, so blinks can be smoothed out
     watch_anchors(state, picks, now, lambda: logs_for(season_of(now)), espn)
     final_check(state, tickets, now, lambda: logs_for(season_of(now)), espn)

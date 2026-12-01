@@ -25,6 +25,7 @@ Read this before changing anything. Keep it current.
 - Logged to picks.csv (non-skip rows = anchors; skip rows = would-be anchors skipped, graded for the "would have" lines) with `odds_name`, `batch` (batch's first kickoff), `fd_price`, `dk_price`.
 - `final_check_anchors()`: from `CHECK_MINUTES` before the batch's first kickoff until each game's kickoff, re-pulls the anchors' markets and runs `leg_problem()` (listed hurt / key teammate listed / no line left for him in that stat at either book). First pass: `✅ 1:00PM anchors: all N still good…` or a list of ❌ with "Swap those out, or cash out if they're on a ticket."; later passes only new ❌. `state['anchor_checks']`.
 - Results: `NFL anchors: <day> · W-L`, `Anchors season: … · the numbers expected …`, plus skipped lines.
+- **Never send "all good" messages (owner Nov 30, after an 8:15 PM "✅ tickets: all good" from the ticket check: "Only if there is an issue do I need to be notified").** Both `watch_anchors()` and the ticket `final_check()` send ❌ only.
 - Auto tickets (below) still exist but are **off** by default (`TICKETS` 0, `FUN_MIN` 0); their final check only runs if tickets exist.
 
 ## Nov 30 changes (owner: "no need to keep track of the injured, non injured skipped plays. I just want to avoid them… remove ticket records since I'm building my own. I just want anchors. …send the daily plays at 7:00am")
