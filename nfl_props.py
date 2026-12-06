@@ -1301,6 +1301,49 @@ def run(state, now):
             state["low_credit_warned"] = False
 
 
+def compare_books(now):
+    """Manual run (input compare): for TEAMS' next game, price every alt line at every US book
+    the Odds API covers and print how often each book has the best price on lines DK or FD
+    also offer, plus today's anchors book by book. Log only, no Telegram. ~12 credits a game."""
+    events, _ = api_get(f"/sports/{SPORT}/events", {"dateFormat": "iso"})
+    seen = set()
+    for ev in sorted(events or [], key=lambda e: e["commence_time"]):
+        if parse_iso(ev["commence_time"]) <= now or not wanted(ev["home_team"], ev["away_team"]):
+            continue
+        pair = frozenset((ev["home_team"], ev["away_team"]))
+        if pair & seen:
+            continue
+        seen |= pair
+        data, left = api_get(f"/sports/{SPORT}/events/{ev['id']}/odds", {
+            "regions": "us,us2", "markets": ",".join(MARKETS), "oddsFormat": "american", "dateFormat": "iso"})
+        board = {}  # (player, stat, threshold) -> {book: price}
+        for bm in (data or {}).get("bookmakers", []):
+            for m in bm.get("markets", []):
+                stat = MARKETS.get(m.get("key"), (None,))[0]
+                for o in m.get("outcomes", []):
+                    if stat and (o.get("name") or "").lower() == "over" and o.get("point") is not None:
+                        k = (o.get("description"), stat, math.floor(float(o["point"])) + 1)
+                        board.setdefault(k, {})[bm["key"]] = int(round(o["price"]))
+        books = sorted({b for v in board.values() for b in v})
+        print(f"== {ev['away_team']} @ {ev['home_team']}: {len(board)} lines, books: {', '.join(books)} (credits left {left})")
+        offered, best = {}, {}
+        for k, v in board.items():
+            if not ({"draftkings", "fanduel"} & set(v)) or len(v) < 3:
+                continue
+            top = max(v.values())
+            for b, pr in v.items():
+                offered[b] = offered.get(b, 0) + 1
+                if pr == top:
+                    best[b] = best.get(b, 0) + 1
+        for b in sorted(offered, key=lambda b: -best.get(b, 0) / offered[b]):
+            print(f"  {b:16} best or tied-best on {best.get(b, 0):3}/{offered[b]:3} lines ({best.get(b, 0) / offered[b]:.0%})")
+        for p in load_picks():
+            if p.get("event_id") == ev["id"] and is_anchor(p):
+                k = (p.get("odds_name"), p["stat"], int(p["threshold"]))
+                row = " · ".join(f"{b} {pr:+d}" for b, pr in sorted(board.get(k, {}).items(), key=lambda kv: -kv[1]))
+                print(f"  ANCHOR {p['player']} {p['threshold']}+ {p['stat']}: {row}")
+
+
 def main():
     if TEST_PUSH:
         send_push("NFL props bot is connected ✅")
@@ -1311,8 +1354,11 @@ def main():
         return
     if not ODDS_API_KEY:
         sys.exit("Missing ODDS_API_KEY.")
-    state = load_state()
     now = datetime.now(timezone.utc)
+    if env("COMPARE", "false").lower() in ("1", "true", "yes"):
+        compare_books(now)
+        return
+    state = load_state()
     try:
         run(state, now)
     except OddsDown as e:
