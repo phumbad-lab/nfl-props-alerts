@@ -34,6 +34,9 @@ Read this before changing anything. Keep it current.
 - `MORNING_HOUR` default 7.
 - First anchor day (Nov 29, 4 PM + night): McBride, Diggs, Smith-Njigba, Gay, Watson won; Tucker 2+ catches lost (1). 5-1.
 
+## Dec 6 fix
+- The 7 AM Sunday list (19 anchors) failed 3 runs in a row: the length check counted plain text (≤3,900) but the HTML with links was >4,096, so Telegram got a message cut mid-link (`can't parse entities: Unclosed start tag`), and `send_push` exited, so nothing was saved and it retried every 15 min. Now `send_push()` splits anything over `TG_LIMIT` (4,000 HTML chars) between anchors (price line stays with its name line), and a Telegram 400 is logged and retried as plain text instead of stopping the run (only 401/403 stop it).
+
 ## The model (v1, Nov 29 2026)
 - Markets: `player_receptions_alternate`, `player_reception_yds_alternate`, `player_rush_yds_alternate`, `player_rush_attempts_alternate`, `player_pass_yds_alternate`, `player_kicking_points_alternate`. Over only; point 29.5 → "30+".
 - Game logs: nflverse `stats_player_week_{season}.csv`, regular season, last season + this season. Kicking points = 3×FG made + PAT made. Every game the player has a stat row counts (in-game injuries count as misses; inactive games aren't in the file).

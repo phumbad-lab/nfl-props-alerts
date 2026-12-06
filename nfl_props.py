@@ -233,15 +233,40 @@ def to_html(text):
 
 # ---------- Telegram ----------
 
+TG_LIMIT = 4000  # Telegram allows 4,096 characters, counted after the links are written out
+
+
 def send_push(text):
+    """Send to Telegram. A message longer than Telegram's limit is split between lines, never
+    cut mid-link (Dec 6: a 19-anchor Sunday list was cut inside a link and rejected)."""
     if not (TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID):
         print(f"[dry run, no Telegram keys]\n{plain(text)}\n")
         return
-    fields = {"chat_id": TELEGRAM_CHAT_ID, "text": text[:4096],
+    rich = UL in text or LINK in text
+    size = (lambda t: len(to_html(t))) if rich else len
+    if size(text) > TG_LIMIT:
+        # Keep an anchor's price line ("   FD … · DK …") with its name line.
+        blocks = []
+        for line in text.split("\n"):
+            if blocks and line.startswith("   "):
+                blocks[-1] += "\n" + line
+            else:
+                blocks.append(line)
+        part = ""
+        for line in blocks:
+            candidate = f"{part}\n{line}" if part else line
+            if part and size(candidate) > TG_LIMIT:
+                send_push(part)
+                part = line
+            else:
+                part = candidate
+        if part:
+            send_push(part)
+        return
+    fields = {"chat_id": TELEGRAM_CHAT_ID, "text": to_html(text) if rich else text,
               "disable_notification": "true" if SILENT else "false",
               "disable_web_page_preview": "true"}
-    if UL in text or LINK in text:
-        fields["text"] = to_html(text)[:4096]
+    if rich:
         fields["parse_mode"] = "HTML"
     req = urllib.request.Request(f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage",
                                  data=urllib.parse.urlencode(fields).encode("utf-8"))
@@ -254,8 +279,16 @@ def send_push(text):
                 return
         except urllib.error.HTTPError as e:
             detail = e.read().decode("utf-8", "ignore")[:300]
-            sys.exit(f"Telegram rejected the message ({e.code}). Check TELEGRAM_BOT_TOKEN and "
-                     f"TELEGRAM_CHAT_ID. {detail}")
+            if e.code in (401, 403):
+                sys.exit(f"Telegram rejected the bot ({e.code}). Check TELEGRAM_BOT_TOKEN and "
+                         f"TELEGRAM_CHAT_ID. {detail}")
+            # Anything else: report it and carry on, so one bad message can't stop the run
+            # (and the run's progress still gets saved).
+            print(f"Telegram rejected a message ({e.code}): {detail}")
+            if rich:
+                print("Retrying as plain text.")
+                send_push(plain(text))
+            return
         except (urllib.error.URLError, TimeoutError, ConnectionError, OSError) as e:
             if wait is None:
                 print(f"Telegram unreachable ({e}); message not sent.")
@@ -1203,7 +1236,7 @@ def run(state, now):
             first = f"⚓ {day_name} anchors · tap a price to add it to that book's slip"
         state["day_sent"] = day_iso
         msg = first + "\n\n" + "\n\n".join(sections)
-        if len(plain(msg)) <= 3900:
+        if len(to_html(msg)) <= TG_LIMIT:
             send_push(msg)
         else:
             send_push(first)
