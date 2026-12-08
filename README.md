@@ -33,7 +33,8 @@ If a game's lines aren't posted by 7 AM, its anchors follow later as `⚓ More S
 3. **A cushion:** the line is at most **55% of his average this season** (a receiver averaging 60 yards qualifies at 30+, not 40+). In 2026, lines like that hit 85%; lines above 70% of the average hit 77%.
 4. **Priced -150 to -400** at the better of the two books.
 5. **The price undersells him, honestly:** a player's record overstates his real chance by about 5–7 points (the best-looking records are partly luck), so the estimate uses what lines like this actually hit in 2026 (83–88% by stat), pulled toward the book's price. It must beat what the price needs by 2+ points.
-6. **Healthy:** anyone on the injury report (questionable or worse) is out. If a team's starting QB, top receiver or top running back is on it, all of that team's legs are out, since their game logs come from games with him. ESPN's list is double-checked across runs so a glitch can't trigger this.
+6. **Steady types only.** No tight-end or running-back receiving yards and no QB rushing yards; even with a cushion those hit only 71–81% in 2026. Everything that's left hit 85–96%.
+7. **Healthy:** anyone on the injury report (questionable or worse) is out. If a team's starting QB, top receiver or top running back is on it, all of that team's legs are out, since their game logs come from games with him. ESPN's list is double-checked across runs so a glitch can't trigger this.
 
 `⚠️ big underdog` marks passing and rushing anchors on a team getting 7+ points (in 2025–26, QB 175+ yards fell from 74% to 52% for big underdogs).
 

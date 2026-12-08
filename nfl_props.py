@@ -442,6 +442,7 @@ class Logs:
             "l5_hits": sum(v >= threshold for v in vals[-5:]), "l5_games": len(vals[-5:]),
             "avg": sum(vals) / len(vals) if vals else 0.0,
             "season_avg": sum(this) / len(this) if this else 0.0,
+            "position": games[-1].get("position", "") if games else "",
             "team": games[-1]["team"] if games else "",
             "name": games[-1].get("player_display_name") if games else "",
         }
@@ -782,6 +783,11 @@ CUSHION = float(env("CUSHION", "55")) / 100  # line must be ≤ this share of hi
 # With the honest estimate, a 2-point edge is enough: replaying the first 28 anchors, cushion +
 # edge ≥2 kept 14 (11-3); edge ≥5 kept only 5.
 ANCHOR_EDGE = float(env("ANCHOR_EDGE", "2")) / 100
+# Dec 8 (owner: "I want high consistency"): anchor types that hit too rarely in the backtest even
+# with the cushion: TE receiving yds 80.7% (n=114), RB receiving yds 76.0% (50), QB rushing yds
+# 71.4% (42). Kept: RB carries 95.5%, RB rush yds 89.2%, WR catches 88.8%, K 87.3%, TE catches
+# 86.8%, RB catches 86.6%, WR rec yds 85.4%; QB pass yds (n=12) kept and watched.
+DROPPED_TYPES = {("TE", "receiving_yards"), ("RB", "receiving_yards"), ("QB", "rushing_yards")}
 
 
 def anchors_from(legs):
@@ -794,6 +800,8 @@ def anchors_from(legs):
     best = {}
     for l in legs:
         if not l["games"] or l["hits"] / l["games"] < ANCHOR_HIT_MIN:
+            continue
+        if (l.get("position"), l["stat"]) in DROPPED_TYPES:
             continue
         avg = l["season_avg"] if l["season_games"] >= 3 else l["avg"]
         if not avg or l["threshold"] > CUSHION * avg:
