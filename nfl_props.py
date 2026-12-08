@@ -440,6 +440,8 @@ class Logs:
             "hits": sum(v >= threshold for v in vals), "games": len(vals),
             "season_hits": sum(v >= threshold for v in this), "season_games": len(this),
             "l5_hits": sum(v >= threshold for v in vals[-5:]), "l5_games": len(vals[-5:]),
+            "avg": sum(vals) / len(vals) if vals else 0.0,
+            "season_avg": sum(this) / len(this) if this else 0.0,
             "team": games[-1]["team"] if games else "",
             "name": games[-1].get("player_display_name") if games else "",
         }
@@ -770,15 +772,36 @@ def ticket_message(batch_label, n, kind, book, legs, dec, win, n_games):
     return "\n".join(lines)
 
 
+# What anchor-like lines really hit (Dec 8 backtest, 2026 wk 5-13, top players, record ≥85%,
+# line ≤55% of his season average): receptions 87.7% (n=269), receiving yds 83.1% (438),
+# rushing yds 84.6% (162), kicking pts 87.3% (110); carries (22) and passing yds (12) too few
+# to trust, so they use the overall 85.5% (n=1,013). A raw record overstates this by ~5-7 pts.
+CALIBRATED = {"receptions": 0.877, "receiving_yards": 0.831, "rushing_yards": 0.846,
+              "kicking_points": 0.873, "carries": 0.855, "passing_yards": 0.855}
+CUSHION = float(env("CUSHION", "55")) / 100  # line must be ≤ this share of his season average
+# With the honest estimate, a 2-point edge is enough: replaying the first 28 anchors, cushion +
+# edge ≥2 kept 14 (11-3); edge ≥5 kept only 5.
+ANCHOR_EDGE = float(env("ANCHOR_EDGE", "2")) / 100
+
+
 def anchors_from(legs):
     """Owner Nov 29 ("keep the bar high for anchors"): record ≥ ANCHOR_HIT_MIN, price between
     PRICE_MIN and PRICE_MAX at the better book, still EDGE under our estimate. One per player
-    (his best chance), best chance first."""
+    (his best chance), best chance first.
+    Dec 8 (anchors 18-10 vs 85% expected; owner approved): the line must be ≤ CUSHION (55%) of
+    his season average, and the estimate uses CALIBRATED (what such lines really hit) pulled
+    toward the price, instead of his raw record."""
     best = {}
     for l in legs:
         if not l["games"] or l["hits"] / l["games"] < ANCHOR_HIT_MIN:
             continue
-        if not (PRICE_MIN <= l["price"] <= PRICE_MAX) or l["edge"] < EDGE:
+        avg = l["season_avg"] if l["season_games"] >= 3 else l["avg"]
+        if not avg or l["threshold"] > CUSHION * avg:
+            continue
+        cal = CALIBRATED.get(l["stat"], 0.855)
+        l = dict(l, est=(cal * l["games"] + PRIOR_GAMES * l["needs"]) / (l["games"] + PRIOR_GAMES))
+        l["edge"] = l["est"] - l["needs"]
+        if not (PRICE_MIN <= l["price"] <= PRICE_MAX) or l["edge"] < ANCHOR_EDGE:
             continue
         if l["player_id"] not in best or (l["est"], l["edge"]) > (best[l["player_id"]]["est"], best[l["player_id"]]["edge"]):
             best[l["player_id"]] = l
@@ -1020,6 +1043,30 @@ def ticket_legs(t):
 
 # ---------- grading ----------
 
+EARLY_EXIT_SHARE = 0.35  # under this share of his team's offensive snaps…
+
+
+def snap_shares(season):
+    """{(game_id, name_key, team): offense share} and each player's shares by game, from nflverse."""
+    rows = fetch_csv(f"https://github.com/nflverse/nflverse-data/releases/download/snap_counts/snap_counts_{season}.csv",
+                     f"snap_counts_{season}.csv")
+    out = {}
+    for r in rows:
+        if r.get("game_type", "REG") == "REG":
+            out[(r["game_id"], name_key(r.get("player")), r.get("team"))] = num(r.get("offense_pct"))
+    return out
+
+
+def left_early(snaps, p):
+    """…and under half his usual share = he left the game early (a top player plays most snaps)."""
+    key = name_key(p["player"])
+    share = snaps.get((p["game_id"], key, p["team"]))
+    if share is None or share >= EARLY_EXIT_SHARE:
+        return False
+    usual = [v for (g, k, t), v in snaps.items() if k == key and t == p["team"] and g != p["game_id"]]
+    return bool(usual) and share < 0.5 * (sum(usual) / len(usual))
+
+
 def grade(picks, tickets, now, logs_cache):
     """Fill in actual/result for legs and tickets whose games are in nflverse's box scores.
     Returns the game dates that just finished grading."""
@@ -1027,7 +1074,9 @@ def grade(picks, tickets, now, logs_cache):
            and parse_iso(p["kickoff"]) + timedelta(hours=GRADE_AFTER_HOURS) <= now]
     due_t = [t for t in tickets if not t.get("result")
              and parse_iso(t["kickoff"]) + timedelta(hours=GRADE_AFTER_HOURS) <= now]
-    if not due and not due_t:
+    recent_losses = [p for p in picks if p.get("result") == "LOSS"
+                     and parse_iso(p["kickoff"]) >= now - timedelta(days=10)]
+    if not due and not due_t and not (recent_losses and now.minute < 15):  # exit re-check ~hourly
         return []
     logs = logs_cache()
     for t in due_t:
@@ -1046,6 +1095,7 @@ def grade(picks, tickets, now, logs_cache):
                 outcome.append("WIN" if v >= int(l["threshold"]) else "LOSS")
         t["actuals"] = ";".join(actuals)
         t["result"] = "LOSS" if "LOSS" in outcome else ("WIN" if "WIN" in outcome else "VOID")
+    snaps = snap_shares(logs.season)
     for p in due:
         if p["game_id"] not in logs.games_with_stats:
             continue  # box score not posted yet
@@ -1056,6 +1106,14 @@ def grade(picks, tickets, now, logs_cache):
         actual = num(row[p["stat"]])
         p["actual"] = f"{actual:g}"
         p["result"] = "WIN" if actual >= int(p["threshold"]) else "LOSS"
+    # Dec 8: a loss where he left early hurt is graded VOID, like DraftKings' Early Exit
+    # (Jayden Daniels, 9 snaps). Snap counts can post after the box score, so recent losses are
+    # re-checked for 10 days.
+    for p in picks:
+        if p.get("result") == "LOSS" and p["stat"] != "kicking_points" and \
+                parse_iso(p["kickoff"]) >= now - timedelta(days=10) and left_early(snaps, p):
+            p["result"] = "VOID"
+            p["actual"] = f"{p['actual']} (left early)"
     finished = set()
     for d in {p["date"] for p in due} | {t["date"] for t in due_t}:
         if all(p.get("result") for p in picks if p["date"] == d) and \
@@ -1081,6 +1139,8 @@ def results_message(picks, day):
     for p in rows:
         mark = {"WIN": "✅", "LOSS": "❌"}.get(p["result"], "➖")
         actual = p["actual"] if p["actual"] else "didn't play"
+        if p["result"] == "VOID":
+            actual += ", void"
         lines.append(f"{mark} {last_name(p['player'])} ({show_team(p['team'])}) {p['threshold']}+ {STAT_WORDS[p['stat']]}: {actual}")
     graded = [p for p in picks if is_anchor(p) and p["result"] in ("WIN", "LOSS")]
     if graded:

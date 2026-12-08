@@ -37,6 +37,13 @@ Read this before changing anything. Keep it current.
 ## Dec 6 fix
 - The 7 AM Sunday list (19 anchors) failed 3 runs in a row: the length check counted plain text (≤3,900) but the HTML with links was >4,096, so Telegram got a message cut mid-link (`can't parse entities: Unclosed start tag`), and `send_push` exited, so nothing was saved and it retried every 15 min. Now `send_push()` splits anything over `TG_LIMIT` (4,000 HTML chars) between anchors (price line stays with its name line), and a Telegram 400 is logged and retried as plain text instead of stopping the run (only 401/403 stop it).
 
+## Dec 8 model change (owner: "I don't like the 60-70% that my anchors are hitting"; approved the fix)
+- First 28 graded anchors: 18-10 (64%) vs 85% expected (mean price needed 76%).
+- Backtest (2026 wk 5–13, top players, highest line with 2-season record ≥85%, n=1,685): realized **83%** vs records averaging 90% (picking the best-looking record = selection bias). A higher record bar barely helps (95%+ → 85%). What helps: **line ≤55% of his season average → 85.5% (n=1,013)**; line >70% of average → 77%. One notch below the 85% line → 90%. Our 28: ≤55% of average 11-3, above 7-7.
+- Changes in `anchors_from()`: (1) **cushion**: threshold ≤ `CUSHION` (55%) × his season average (2-season average if <3 games this season); (2) **honest estimate**: `CALIBRATED[stat]` (receptions .877, rec yds .831, rush yds .846, kicking .873; carries/pass yds .855 overall) in place of his record, still pulled toward the price with `PRIOR_GAMES`; (3) anchor edge `ANCHOR_EDGE` 2 pts (edge 5 with the honest estimate kept only 5 of 28).
+- Grading: a LOSS where he played < `EARLY_EXIT_SHARE` (35%) of offensive snaps and under half his usual share (nflverse snap_counts) becomes **VOID** ("left early"), like DK Early Exit (Daniels, 9 snaps, Dec 6). Losses are re-checked ~hourly for 10 days since snaps can post late. Kicking legs excluded.
+- Expect about half as many anchors, hitting ~80–85%.
+
 ## The model (v1, Nov 29 2026)
 - Markets: `player_receptions_alternate`, `player_reception_yds_alternate`, `player_rush_yds_alternate`, `player_rush_attempts_alternate`, `player_pass_yds_alternate`, `player_kicking_points_alternate`. Over only; point 29.5 → "30+".
 - Game logs: nflverse `stats_player_week_{season}.csv`, regular season, last season + this season. Kicking points = 3×FG made + PAT made. Every game the player has a stat row counts (in-game injuries count as misses; inactive games aren't in the file).

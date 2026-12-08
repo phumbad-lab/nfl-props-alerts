@@ -30,9 +30,10 @@ If a game's lines aren't posted by 7 AM, its anchors follow later as `⚓ More S
 
 1. **Top players only:** each team's starting QB, lead running back, top three pass catchers and kicker, by use over the last 3 games. In 2026, a team's 4th-or-lower pass catcher fell 13 points short of his own record; the top three, 2–4 points.
 2. **Record of 85%+** at that number.
-3. **Priced -150 to -400** at the better of the two books.
-4. **The price undersells him:** our estimate beats what the price needs by 5+ points. The estimate is his record pulled toward the book's price as if he'd played 10 more games right at the price, so short hot streaks don't look like sure things.
-5. **Healthy:** anyone on the injury report (questionable or worse) is out. If a team's starting QB, top receiver or top running back is on it, all of that team's legs are out, since their game logs come from games with him. ESPN's list is double-checked across runs so a glitch can't trigger this.
+3. **A cushion:** the line is at most **55% of his average this season** (a receiver averaging 60 yards qualifies at 30+, not 40+). In 2026, lines like that hit 85%; lines above 70% of the average hit 77%.
+4. **Priced -150 to -400** at the better of the two books.
+5. **The price undersells him, honestly:** a player's record overstates his real chance by about 5–7 points (the best-looking records are partly luck), so the estimate uses what lines like this actually hit in 2026 (83–88% by stat), pulled toward the book's price. It must beat what the price needs by 2+ points.
+6. **Healthy:** anyone on the injury report (questionable or worse) is out. If a team's starting QB, top receiver or top running back is on it, all of that team's legs are out, since their game logs come from games with him. ESPN's list is double-checked across runs so a glitch can't trigger this.
 
 `⚠️ big underdog` marks passing and rushing anchors on a team getting 7+ points (in 2025–26, QB 175+ yards fell from 74% to 52% for big underdogs).
 
@@ -56,6 +57,8 @@ NFL anchors: Sun Nov 29 · 5-1
 ❌ Tucker (LV) 2+ catches: 1
 Anchors season: 5-1 (83%) · the numbers expected 85%
 ```
+
+If a player leaves early hurt (under about a third of the snaps), his anchor is graded **void**, like DraftKings' Early Exit, and doesn't count.
 
 The **Anchors season** line is the honest check: if anchors keep hitting less often than the numbers expected, the bar goes up.
 
