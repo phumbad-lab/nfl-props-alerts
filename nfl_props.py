@@ -653,8 +653,8 @@ def judge(legs, logs, teams, spread_for, injuries, blocked, tops=None):
                                  price=v["price"], link=v.get("link"), needs=needs(v["price"]),
                                  est=est, edge=est - needs(v["price"]), flags=flags,
                                  odds_name=odds_name))
-        if not (PRICE_MIN <= price <= PRICE_MAX) or edge < EDGE:
-            continue
+        if not (PRICE_MIN <= price <= PRICE_MAX):
+            continue  # the edge test for anchors happens in anchors_from(), with the honest estimate
         leg = dict(rec, player_id=pid, stat=stat, threshold=threshold, book=book, price=price,
                    link=info.get("link"), needs=need, est=est, edge=edge, flags=flags,
                    other={b: v["price"] for b, v in books.items() if b != book}, skip=skip,
