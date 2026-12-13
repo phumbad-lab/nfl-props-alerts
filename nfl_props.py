@@ -805,6 +805,81 @@ MIN_RB_TARGETS = float(env("MIN_RB_TARGETS", "3"))  # RB catches anchors
 MIN_CARRIES = float(env("MIN_CARRIES", "10"))       # RB rushing yards / carries anchors
 
 
+def anchor_reason(l):
+    """Why a leg isn't an anchor ('' = it is), checked in the same order as anchors_from()."""
+    if not l["games"] or l["hits"] / l["games"] < ANCHOR_HIT_MIN:
+        return "record under 85%"
+    if (l.get("position"), l["stat"]) in DROPPED_TYPES:
+        return "dropped type"
+    pos = l.get("position")
+    if pos in ("WR", "TE") and l.get("targets_pg", 0) < MIN_TARGETS:
+        return "under 5 targets/g"
+    if pos == "RB" and l["stat"] == "receptions" and l.get("targets_pg", 0) < MIN_RB_TARGETS:
+        return "RB under 3 targets/g"
+    if pos == "RB" and l["stat"] in ("rushing_yards", "carries") and l.get("carries_pg", 0) < MIN_CARRIES:
+        return "RB under 10 carries/g"
+    avg = l["season_avg"] if l["season_games"] >= 3 else l["avg"]
+    if not avg or l["threshold"] > CUSHION * avg:
+        return "line over 55% of avg"
+    if not (PRICE_MIN <= l["price"] <= PRICE_MAX):
+        return "price shorter than -500" if l["price"] < PRICE_MIN else "price longer than -150"
+    cal = CALIBRATED.get(l["stat"], 0.855)
+    est = (cal * l["games"] + PRIOR_GAMES * l["needs"]) / (l["games"] + PRIOR_GAMES)
+    if est - l["needs"] < ANCHOR_EDGE:
+        return "price too short for its real chance"
+    return ""
+
+
+def diagnose(now):
+    """Manual run (input diagnose): for TEAMS' next game, every top-player line on the board and
+    the first anchor rule it fails. Log only."""
+    events, _ = api_get(f"/sports/{SPORT}/events", {"dateFormat": "iso"})
+    season = season_of(now)
+    logs = Logs(season)
+    schedule = load_schedule()
+    seen = set()
+    for ev in sorted(events or [], key=lambda e: e["commence_time"]):
+        if parse_iso(ev["commence_time"]) <= now or not wanted(ev["home_team"], ev["away_team"]):
+            continue
+        pair = frozenset((ev["home_team"], ev["away_team"]))
+        if pair & seen:
+            continue
+        seen |= pair
+        home = TEAM_ABBR.get(ev["home_team"].lower(), ev["home_team"])
+        away = TEAM_ABBR.get(ev["away_team"].lower(), ev["away_team"])
+        data, _ = api_get(f"/sports/{SPORT}/events/{ev['id']}/odds", {
+            "bookmakers": ",".join(BOOKS), "markets": ",".join(MARKETS), "oddsFormat": "american",
+            "dateFormat": "iso", "includeLinks": "true"})
+        legs = extract_legs(data)
+        tops = top_players(logs, home) | top_players(logs, away)
+        reasons, rows = {}, []
+        for (odds_name, stat, thr), books in legs.items():
+            pid = logs.find(odds_name, {home, away})
+            if not pid:
+                reasons["not matched"] = reasons.get("not matched", 0) + 1
+                continue
+            rec = logs.record(pid, stat, thr)
+            if pid not in tops:
+                why = "not a top player"
+            elif rec["games"] < MIN_GAMES:
+                why = "too few games"
+            else:
+                book, info = max(books.items(), key=lambda kv: kv[1]["price"])
+                leg = dict(rec, stat=stat, threshold=thr, price=info["price"], needs=needs(info["price"]))
+                why = anchor_reason(leg) or "ANCHOR"
+                avg = rec["season_avg"] if rec["season_games"] >= 3 else rec["avg"]
+                rows.append((why, rec["name"], thr, stat, info["price"], f"{rec['hits']}/{rec['games']}",
+                             f"line {thr / avg:.0%} of avg" if avg else ""))
+            reasons[why] = reasons.get(why, 0) + 1
+        print(f"== {away}@{home}: {len(legs)} lines")
+        for k, v in sorted(reasons.items(), key=lambda kv: -kv[1]):
+            print(f"   {v:4}  {k}")
+        print("   Top-player lines, closest to qualifying (record 85%+):")
+        for r in sorted(rows, key=lambda r: r[0]):
+            if r[0] not in ("record under 85%",):
+                print("    ", r)
+
+
 def anchors_from(legs):
     """Owner Nov 29 ("keep the bar high for anchors"): record ≥ ANCHOR_HIT_MIN, price between
     PRICE_MIN and PRICE_MAX at the better book, still EDGE under our estimate. One per player
@@ -1471,6 +1546,9 @@ def main():
     if not ODDS_API_KEY:
         sys.exit("Missing ODDS_API_KEY.")
     now = datetime.now(timezone.utc)
+    if env("DIAGNOSE", "false").lower() in ("1", "true", "yes"):
+        diagnose(now)
+        return
     if env("COMPARE", "false").lower() in ("1", "true", "yes"):
         compare_books(now)
         return

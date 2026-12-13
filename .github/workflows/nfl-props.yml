@@ -28,6 +28,10 @@ on:
         description: "Compare prices across every book for these teams' next game (log only)"
         type: boolean
         default: false
+      diagnose:
+        description: "Show why these teams' next-game lines did or didn't make anchors (log only)"
+        type: boolean
+        default: false
       test_push:
         description: "Just send a test Telegram message"
         type: boolean
@@ -60,6 +64,7 @@ jobs:
           FORCE: ${{ inputs.force }}
           TEST_PUSH: ${{ inputs.test_push }}
           COMPARE: ${{ inputs.compare }}
+          DIAGNOSE: ${{ inputs.diagnose }}
           MORNING_HOUR: ${{ vars.MORNING_HOUR }}
           PRICE_MIN: ${{ vars.PRICE_MIN }}
           PRICE_MAX: ${{ vars.PRICE_MAX }}
@@ -79,7 +84,7 @@ jobs:
           TOP_ONLY: ${{ vars.TOP_ONLY }}
 
       - name: Save alert state and picks
-        if: ${{ !inputs.test_push && !inputs.compare }}
+        if: ${{ !inputs.test_push && !inputs.compare && !inputs.diagnose }}
         run: |
           git config user.name "nfl-props-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
