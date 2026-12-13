@@ -791,7 +791,10 @@ CALIBRATED = {"receptions": 0.877, "receiving_yards": 0.831, "rushing_yards": 0.
 CUSHION = float(env("CUSHION", "55")) / 100  # line must be ≤ this share of his season average
 # With the honest estimate, a 2-point edge is enough: replaying the first 28 anchors, cushion +
 # edge ≥2 kept 14 (11-3); edge ≥5 kept only 5.
-ANCHOR_EDGE = float(env("ANCHOR_EDGE", "2")) / 100
+ANCHOR_EDGE = float(env("ANCHOR_EDGE", "0")) / 100
+# Dec 13 (owner: "Yes show me fairly priced legs"): edge 0 = the honest estimate only has to
+# match the price. Legs under a 2-pt edge are tagged "fair price" in the list.
+FAIR_TAG_EDGE = 0.02
 # Dec 8 (owner: "I want high consistency"): anchor types that hit too rarely in the backtest even
 # with the cushion: TE receiving yds 80.7% (n=114), RB receiving yds 76.0% (50), QB rushing yds
 # 71.4% (42). Kept: RB carries 95.5%, RB rush yds 89.2%, WR catches 88.8%, K 87.3%, TE catches
@@ -939,6 +942,8 @@ def all_links(legs):
 
 def anchor_lines(i, l):
     flags = (" " + " ".join(l["flags"])) if l["flags"] else ""
+    if l.get("edge", 1) < FAIR_TAG_EDGE:
+        flags += " · fair price"
     first = (f"{i}. {leg_title(l)} · {l['hits']}/{l['games']} · this yr {l['season_hits']}/{l['season_games']}"
              f" · L5 {l['l5_hits']}/{l['l5_games']} · {pct(l['est'])}{flags}")
     prices = []
