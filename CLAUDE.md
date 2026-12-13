@@ -51,6 +51,10 @@ Read this before changing anything. Keep it current.
 ## Dec 13: price floor -500
 - Owner asked about widening to -600/-800. With the honest estimate, -600 (needs 85.7%) and -800 (88.9%) can't clear `ANCHOR_EDGE` against CALIBRATED 83–88% (very low lines, ≤35% of average, hit 88–91%); three -800 legs pay ~-240, under his -120 ticket floor. Agreed on `PRICE_MIN` -500 (was -400).
 
+## Dec 13: volume floor (owner: "We are still using guys that get one reception a game like cooper kupp… I want guys that always get the ball")
+- Kupp was SEA's #3 by targets at 3.4/g (JSN 10/g takes most). Rank alone lets low-volume options in. `anchors_from()` now also needs: WR/TE `MIN_TARGETS` 5 targets/g; RB catches `MIN_RB_TARGETS` 3 targets/g; RB rush yds/carries `MIN_CARRIES` 10 carries/g (this season if 3+ games, else both seasons; `per_game()`).
+- Backtest (cushion + dropped types): WR/TE <4 tgt/g 71.4% (n=14), <5 81.6% (38), ≥5 87.5% (464), ≥6 87.1% — no gain past 5. RB catches <3 tgt/g 75% (8), 3–4 87.8%, 4+ 89.7%. RBs <10 car/g 80% (5), 10+ ~89%.
+
 ## The model (v1, Nov 29 2026)
 - Markets: `player_receptions_alternate`, `player_reception_yds_alternate`, `player_rush_yds_alternate`, `player_rush_attempts_alternate`, `player_pass_yds_alternate`, `player_kicking_points_alternate`. Over only; point 29.5 → "30+".
 - Game logs: nflverse `stats_player_week_{season}.csv`, regular season, last season + this season. Kicking points = 3×FG made + PAT made. Every game the player has a stat row counts (in-game injuries count as misses; inactive games aren't in the file).

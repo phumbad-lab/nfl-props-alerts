@@ -392,6 +392,12 @@ def num(v):
         return 0.0
 
 
+def per_game(games, season, col):
+    this = [num(g.get(col)) for g in games if g["_season"] == season]
+    pool = this if len(this) >= 3 else [num(g.get(col)) for g in games]
+    return sum(pool) / len(pool) if pool else 0.0
+
+
 class Logs:
     """Regular-season player game logs for last season + this season."""
 
@@ -443,6 +449,9 @@ class Logs:
             "avg": sum(vals) / len(vals) if vals else 0.0,
             "season_avg": sum(this) / len(this) if this else 0.0,
             "position": games[-1].get("position", "") if games else "",
+            # usage per game: this season (3+ games), else last season + this
+            "targets_pg": per_game(games, self.season, "targets"),
+            "carries_pg": per_game(games, self.season, "carries"),
             "team": games[-1]["team"] if games else "",
             "name": games[-1].get("player_display_name") if games else "",
         }
@@ -788,6 +797,12 @@ ANCHOR_EDGE = float(env("ANCHOR_EDGE", "2")) / 100
 # 71.4% (42). Kept: RB carries 95.5%, RB rush yds 89.2%, WR catches 88.8%, K 87.3%, TE catches
 # 86.8%, RB catches 86.6%, WR rec yds 85.4%; QB pass yds (n=12) kept and watched.
 DROPPED_TYPES = {("TE", "receiving_yards"), ("RB", "receiving_yards"), ("QB", "rushing_yards")}
+# Dec 13 (owner: "I want guys that always get the ball"; Kupp at 3.4 targets/g was a Seattle
+# top-3 option). Backtest with the cushion: WR/TE under 5 targets/g hit 81.6% (n=38) vs 87.5% at
+# 5+ (n=464); RB catches under 3 targets/g 75% (8) vs 88-90% at 3+; RBs under 10 carries/g 80% (5).
+MIN_TARGETS = float(env("MIN_TARGETS", "5"))       # WR/TE anchors
+MIN_RB_TARGETS = float(env("MIN_RB_TARGETS", "3"))  # RB catches anchors
+MIN_CARRIES = float(env("MIN_CARRIES", "10"))       # RB rushing yards / carries anchors
 
 
 def anchors_from(legs):
@@ -802,6 +817,13 @@ def anchors_from(legs):
         if not l["games"] or l["hits"] / l["games"] < ANCHOR_HIT_MIN:
             continue
         if (l.get("position"), l["stat"]) in DROPPED_TYPES:
+            continue
+        pos = l.get("position")
+        if pos in ("WR", "TE") and l.get("targets_pg", 0) < MIN_TARGETS:
+            continue
+        if pos == "RB" and l["stat"] == "receptions" and l.get("targets_pg", 0) < MIN_RB_TARGETS:
+            continue
+        if pos == "RB" and l["stat"] in ("rushing_yards", "carries") and l.get("carries_pg", 0) < MIN_CARRIES:
             continue
         avg = l["season_avg"] if l["season_games"] >= 3 else l["avg"]
         if not avg or l["threshold"] > CUSHION * avg:

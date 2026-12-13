@@ -31,6 +31,7 @@ If a game's lines aren't posted by 7 AM, its anchors follow later as `⚓ More S
 
 1. **Top players only:** each team's starting QB, lead running back, top three pass catchers and kicker, by use over the last 3 games. In 2026, a team's 4th-or-lower pass catcher fell 13 points short of his own record; the top three, 2–4 points.
 2. **Record of 85%+** at that number.
+2b. **Gets the ball every week:** receivers and tight ends average **5+ targets a game**, running backs **10+ carries** (for rushing legs) or **3+ targets** (for catches legs). In 2026, pass catchers under 5 targets a game hit 82%; 5+ hit 88%.
 3. **A cushion:** the line is at most **55% of his average this season** (a receiver averaging 60 yards qualifies at 30+, not 40+). In 2026, lines like that hit 85%; lines above 70% of the average hit 77%.
 4. **Priced -150 to -500** at the better of the two books. (Shorter than about -500, even the steadiest lines can't beat what the price needs: -600 needs 86%, -800 needs 89%, and these lines really hit 85–91%.)
 5. **The price undersells him, honestly:** a player's record overstates his real chance by about 5–7 points (the best-looking records are partly luck), so the estimate uses what lines like this actually hit in 2026 (83–88% by stat), pulled toward the book's price. It must beat what the price needs by 2+ points.
