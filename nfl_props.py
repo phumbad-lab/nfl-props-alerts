@@ -883,6 +883,40 @@ def diagnose(now):
                 print("    ", r)
 
 
+def what_if(now, at):
+    """Manual run (input whatif_at = ISO time): rebuild TEAMS' anchors from the Odds API's saved
+    pre-game snapshot at that time (historical endpoints, ~10 credits per market per game) with
+    today's rules. Log only."""
+    hist, _ = api_get(f"/historical/sports/{SPORT}/events", {"date": at, "dateFormat": "iso"})
+    events = (hist or {}).get("data", [])
+    season = season_of(now)
+    logs = Logs(season)
+    schedule = load_schedule()
+    espn = espn_injuries()
+    nv = {}
+    for ev in sorted(events, key=lambda e: e["commence_time"]):
+        if not wanted(ev["home_team"], ev["away_team"]) or parse_iso(ev["commence_time"]) <= parse_iso(at):
+            continue
+        home = TEAM_ABBR.get(ev["home_team"].lower(), ev["home_team"])
+        away = TEAM_ABBR.get(ev["away_team"].lower(), ev["away_team"])
+        snap, left = api_get(f"/historical/sports/{SPORT}/events/{ev['id']}/odds", {
+            "date": at, "bookmakers": ",".join(BOOKS), "markets": ",".join(MARKETS),
+            "oddsFormat": "american", "dateFormat": "iso", "includeLinks": "true"})
+        legs = extract_legs((snap or {}).get("data"))
+        game = find_game(schedule, home, away, ev["commence_time"]) or {}
+        week = game.get("week")
+        if week not in nv:
+            nv[week] = nflverse_injuries(season, week) if week else {}
+        injuries = Injuries(espn, nv[week])
+        blocked = blocked_teams(logs, (home, away), injuries)
+        tops = top_players(logs, home) | top_players(logs, away)
+        ranked, _, _, _ = judge(legs, logs, {home, away}, {}, injuries, blocked, tops)
+        anchors = anchors_from(ranked)
+        print(f"== {away}@{home} at {at}: {len(legs)} lines, {len(anchors)} anchors, blocked {sorted(blocked)} (credits left {left})")
+        for i, l in enumerate(anchors):
+            print("   " + plain(anchor_lines(i + 1, l)).replace("\n", " | "))
+
+
 def anchors_from(legs):
     """Owner Nov 29 ("keep the bar high for anchors"): record ≥ ANCHOR_HIT_MIN, price between
     PRICE_MIN and PRICE_MAX at the better book, still EDGE under our estimate. One per player
@@ -1551,6 +1585,9 @@ def main():
     if not ODDS_API_KEY:
         sys.exit("Missing ODDS_API_KEY.")
     now = datetime.now(timezone.utc)
+    if env("WHATIF_AT", ""):
+        what_if(now, env("WHATIF_AT", ""))
+        return
     if env("DIAGNOSE", "false").lower() in ("1", "true", "yes"):
         diagnose(now)
         return

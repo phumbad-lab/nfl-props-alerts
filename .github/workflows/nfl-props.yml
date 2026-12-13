@@ -32,6 +32,10 @@ on:
         description: "Show why these teams' next-game lines did or didn't make anchors (log only)"
         type: boolean
         default: false
+      whatif_at:
+        description: "Rebuild these teams' anchors from saved lines at this time, e.g. 2026-12-13T20:00:00Z (log only, ~60 credits a game)"
+        type: string
+        default: ""
       test_push:
         description: "Just send a test Telegram message"
         type: boolean
@@ -65,6 +69,7 @@ jobs:
           TEST_PUSH: ${{ inputs.test_push }}
           COMPARE: ${{ inputs.compare }}
           DIAGNOSE: ${{ inputs.diagnose }}
+          WHATIF_AT: ${{ inputs.whatif_at }}
           MORNING_HOUR: ${{ vars.MORNING_HOUR }}
           PRICE_MIN: ${{ vars.PRICE_MIN }}
           PRICE_MAX: ${{ vars.PRICE_MAX }}
@@ -84,7 +89,7 @@ jobs:
           TOP_ONLY: ${{ vars.TOP_ONLY }}
 
       - name: Save alert state and picks
-        if: ${{ !inputs.test_push && !inputs.compare && !inputs.diagnose }}
+        if: ${{ !inputs.test_push && !inputs.compare && !inputs.diagnose && !inputs.whatif_at }}
         run: |
           git config user.name "nfl-props-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
