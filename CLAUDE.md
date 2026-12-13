@@ -45,6 +45,9 @@ Read this before changing anything. Keep it current.
 - Expect about half as many anchors, hitting ~80–85%.
 - **Dropped anchor types (Dec 8, owner: "Yes drop them")**, from the same backtest with the cushion: TE receiving yds 80.7% (n=114), RB receiving yds 76.0% (50), QB rushing yds 71.4% (42). `DROPPED_TYPES`, by the player's latest nflverse position. Kept: RB carries 95.5% (22), RB rush yds 89.2% (120), WR catches 88.8% (134), K 87.3% (110), TE catches 86.8% (53), RB catches 86.6% (82), WR rec yds 85.4% (274); QB pass yds only n=12, kept and watched. TE yds at a 35% cushion hit 90.7% (n=54), an option if he wants TE yards back. Context: in 2026 a top-3 WR had ≤3 targets in 24% of games, TE 39%, RB1 ≤10 carries 26%, QB1 <20 attempts 6%.
 
+## Dec 13: one-tap slips
+- Under each kickoff slot in the morning list: `DK All - FD All` (`all_links()`), each a link that loads every anchor in that slot into that book's betslip. Copied from his shots bot's `ticket_links()` (Dec 12): DK `?outcomes=id1+id2` (ids URL-encoded), FD `addToBetslip?marketId[i]=…&selectionId[i]=…`. Legs with no link at that book are left out; shown only when the slot has 2+ anchors. Same-game anchors become a same-game parlay at the book.
+
 ## The model (v1, Nov 29 2026)
 - Markets: `player_receptions_alternate`, `player_reception_yds_alternate`, `player_rush_yds_alternate`, `player_rush_attempts_alternate`, `player_pass_yds_alternate`, `player_kicking_points_alternate`. Over only; point 29.5 → "30+".
 - Game logs: nflverse `stats_player_week_{season}.csv`, regular season, last season + this season. Kicking points = 3×FG made + PAT made. Every game the player has a stat row counts (in-game injuries count as misses; inactive games aren't in the file).

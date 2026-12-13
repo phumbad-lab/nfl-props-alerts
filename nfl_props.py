@@ -816,6 +816,30 @@ def anchors_from(legs):
     return sorted(best.values(), key=lambda l: (-l["est"], -l["edge"]))
 
 
+def all_links(legs):
+    """Dec 13 (owner): under each kickoff time, 'DK All - FD All', each a link that loads every
+    anchor in that slot into that book's betslip. Same format as his shots bot (Dec 12):
+    DK joins outcome ids with '+' (?outcomes=id1+id2), FD numbers the pairs
+    (addToBetslip?marketId[0]=…&selectionId[0]=…). A leg with no link at that book is left out."""
+    dk, fd = [], []
+    for l in legs:
+        books = l.get("books") or {}
+        u = (books.get("draftkings") or {}).get("link") or ""
+        out = urllib.parse.parse_qs(urllib.parse.urlparse(u).query).get("outcomes")
+        if out:
+            dk.append(urllib.parse.quote(out[0], safe=""))
+        q = urllib.parse.parse_qs(urllib.parse.urlparse((books.get("fanduel") or {}).get("link") or "").query)
+        if q.get("marketId") and q.get("selectionId"):
+            fd.append((q["marketId"][0], q["selectionId"][0]))
+    bits = []
+    if dk:
+        bits.append(link("DK All", "https://sportsbook.draftkings.com/?outcomes=" + "+".join(dk)))
+    if fd:
+        pairs = "&".join(f"marketId[{i}]={m}&selectionId[{i}]={sel}" for i, (m, sel) in enumerate(fd))
+        bits.append(link("FD All", "https://sportsbook.fanduel.com/addToBetslip?" + pairs))
+    return " - ".join(bits)
+
+
 def anchor_lines(i, l):
     flags = (" " + " ".join(l["flags"])) if l["flags"] else ""
     first = (f"{i}. {leg_title(l)} · {l['hits']}/{l['games']} · this yr {l['season_hits']}/{l['season_games']}"
@@ -1284,6 +1308,8 @@ def run(state, now):
         head = ul(f"{label} · {len(batch)} game{'s' if len(batch) > 1 else ''}")
         if shown:
             body = "\n".join(anchor_lines(i + 1, l) for i, l in enumerate(shown))
+            if len(shown) > 1 and all_links(shown):
+                body += "\n" + all_links(shown)
         else:
             body = "No anchors. Nothing cleared the bar."
         notes = []

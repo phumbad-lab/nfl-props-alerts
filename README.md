@@ -25,6 +25,7 @@ If a game's lines aren't posted by 7 AM, its anchors follow later as `⚓ More S
 
 - **Each anchor:** last name, team, the line, his record (last season + this season), this year, last 5, and **our estimate** of how often he'll hit it. Then each book's price; **tap a price to put that leg on that book's slip.**
 - Ranked by chance of hitting, best first. One line per player.
+- Under each kickoff time: **`DK All - FD All`**. Tap one to load every anchor in that time slot onto that book's slip at once.
 
 ## What makes an anchor (the bar is high on purpose)
 
