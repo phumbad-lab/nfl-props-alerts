@@ -26,7 +26,7 @@ Environment variables (secrets/variables in the GitHub repo):
   BOOKS               Default "draftkings,fanduel"
   MORNING_HOUR        On game days, the whole day's anchors go out at this hour ET (default 7);
                       results also wait until this hour, so nothing pings overnight
-  PRICE_MIN           Anchors: shortest price, at the better of the two books (default -400)
+  PRICE_MIN           Anchors: shortest price, at the better of the two books (default -500)
   PRICE_MAX           Anchors: longest price (default -150)
   ANCHOR_HIT_MIN      Anchors: the player's record must be at least this % (default 85)
   EDGE                Minimum edge in percentage points (default 5)
@@ -90,7 +90,7 @@ SILENT = env("TELEGRAM_SILENT", "false").lower() in ("1", "true", "yes")
 TEAMS = [t.strip().lower() for t in env("TEAMS", "").split(",") if t.strip()]
 BOOKS = [b.strip().lower() for b in env("BOOKS", "draftkings,fanduel").split(",") if b.strip()]
 MORNING_HOUR = int(env("MORNING_HOUR", "7"))  # game days: the day's anchors go out at this hour ET
-PRICE_MIN = int(env("PRICE_MIN", "-400"))  # anchors: shortest price (at the better book)
+PRICE_MIN = int(env("PRICE_MIN", "-500"))  # anchors: shortest price (at the better book); -400 until Dec 13
 PRICE_MAX = int(env("PRICE_MAX", "-150"))  # anchors: longest price
 ANCHOR_HIT_MIN = float(env("ANCHOR_HIT_MIN", "85")) / 100  # anchors: his record must be this or better
 EDGE = float(env("EDGE", "5")) / 100

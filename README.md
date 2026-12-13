@@ -32,7 +32,7 @@ If a game's lines aren't posted by 7 AM, its anchors follow later as `⚓ More S
 1. **Top players only:** each team's starting QB, lead running back, top three pass catchers and kicker, by use over the last 3 games. In 2026, a team's 4th-or-lower pass catcher fell 13 points short of his own record; the top three, 2–4 points.
 2. **Record of 85%+** at that number.
 3. **A cushion:** the line is at most **55% of his average this season** (a receiver averaging 60 yards qualifies at 30+, not 40+). In 2026, lines like that hit 85%; lines above 70% of the average hit 77%.
-4. **Priced -150 to -400** at the better of the two books.
+4. **Priced -150 to -500** at the better of the two books. (Shorter than about -500, even the steadiest lines can't beat what the price needs: -600 needs 86%, -800 needs 89%, and these lines really hit 85–91%.)
 5. **The price undersells him, honestly:** a player's record overstates his real chance by about 5–7 points (the best-looking records are partly luck), so the estimate uses what lines like this actually hit in 2026 (83–88% by stat), pulled toward the book's price. It must beat what the price needs by 2+ points.
 6. **Steady types only.** No tight-end or running-back receiving yards and no QB rushing yards; even with a cushion those hit only 71–81% in 2026. Everything that's left hit 85–96%.
 7. **Healthy:** anyone on the injury report (questionable or worse) is out. If a team's starting QB, top receiver or top running back is on it, all of that team's legs are out, since their game logs come from games with him. ESPN's list is double-checked across runs so a glitch can't trigger this.
@@ -93,7 +93,7 @@ From then on it runs on its own every 15 minutes.
 |---|---|---|
 | `TEAMS` | every game | Only alert these teams, e.g. `DET,CHI` |
 | `MORNING_HOUR` | `7` | Hour (ET) the day's anchors and the results go out |
-| `PRICE_MIN` | `-400` | Anchors: shortest price (at the better book) |
+| `PRICE_MIN` | `-500` | Anchors: shortest price (at the better book) |
 | `PRICE_MAX` | `-150` | Anchors: longest price |
 | `ANCHOR_HIT_MIN` | `85` | Anchors: the player's record must be at least this % |
 | `EDGE` | `5` | How many points the estimate must beat the price by |
