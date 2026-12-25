@@ -879,7 +879,7 @@ def diagnose(now):
             print(f"   {v:4}  {k}")
         print("   Top-player lines, closest to qualifying (record 85%+):")
         for r in sorted(rows, key=lambda r: r[0]):
-            if r[0] not in ("record under 85%",):
+            if r[0] not in ("record under 85%",) or r[3] in ("carries", "kicking_points"):
                 print("    ", r)
 
 
