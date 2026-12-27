@@ -872,7 +872,9 @@ def diagnose(now):
                 why = anchor_reason(leg) or "ANCHOR"
                 avg = rec["season_avg"] if rec["season_games"] >= 3 else rec["avg"]
                 rows.append((why, rec["name"], thr, stat, info["price"], f"{rec['hits']}/{rec['games']}",
-                             f"line {thr / avg:.0%} of avg" if avg else ""))
+                             f"line {thr / avg:.0%} of avg" if avg else "",
+                             f"FD {(books.get('fanduel') or {}).get('price', '-')}",
+                             f"DK {(books.get('draftkings') or {}).get('price', '-')}"))
             reasons[why] = reasons.get(why, 0) + 1
         print(f"== {away}@{home}: {len(legs)} lines")
         for k, v in sorted(reasons.items(), key=lambda kv: -kv[1]):
