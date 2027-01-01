@@ -5,11 +5,6 @@
       "kickoff": "2026-12-20T18:00:00Z",
       "legs": 0
     },
-    "01548e41e7ba5318bb25c9bc2a32f73d": {
-      "at": "2026-12-10T12:00:28Z",
-      "kickoff": "2026-12-11T01:15:00Z",
-      "legs": 0
-    },
     "0f23afce92c2f0af28973c0a7533763e": {
       "at": "2026-12-27T12:00:30Z",
       "kickoff": "2026-12-27T18:00:00Z",
@@ -253,1356 +248,1356 @@
   "injury_book": {
     "ARI|andrewwingard": {
       "first": "2026-12-30T23:30:27Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "ARI|codysimon": {
       "first": "2026-12-30T23:30:27Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "ARI|denzelburke": {
       "first": "2026-12-30T23:30:27Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "ARI|jaredharrisonhunte": {
       "first": "2026-12-27T20:09:53Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Injured Reserve"
     },
     "ARI|jedrickwills": {
       "first": "2026-12-30T23:30:27Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "ARI|jongaines": {
       "first": "2026-12-27T18:30:26Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Injured Reserve"
     },
     "ARI|joshsweat": {
       "first": "2026-12-27T21:15:21Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "ARI|karsonsharar": {
       "first": "2026-12-25T19:45:22Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "ARI|kedonslovis": {
       "first": "2026-12-20T23:15:21Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "ARI|treymcbride": {
       "first": "2026-12-30T22:45:21Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "ARI|wydettwilliams": {
       "first": "2026-12-17T23:15:23Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "ATL|billybowman": {
       "first": "2026-12-25T21:45:22Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Injured Reserve"
     },
     "ATL|cameronthomas": {
       "first": "2026-12-31T21:45:17Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "ATL|coreylevin": {
       "first": "2026-12-30T22:00:30Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "ATL|demarccohellams": {
       "first": "2026-12-30T22:00:30Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "ATL|drakelondon": {
       "first": "2026-12-20T19:15:22Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "ATL|gervondexter": {
       "first": "2026-12-30T22:00:30Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "ATL|kendaldaniels": {
       "first": "2026-12-31T21:45:17Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "ATL|kylepitts": {
       "first": "2026-12-30T21:15:21Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "ATL|michaelpenix": {
       "first": "2026-12-28T02:30:26Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Injured Reserve"
     },
     "ATL|zachharrison": {
       "first": "2026-12-30T22:00:30Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "ATL|zadariussmith": {
       "first": "2026-12-31T21:45:17Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "BAL|aeneaspeebles": {
       "first": "2027-01-01T00:00:26Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Out"
     },
     "BAL|chidobeawuzie": {
       "first": "2026-12-29T00:30:24Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Out"
     },
     "BAL|jaylinnhawkins": {
       "first": "2026-12-26T19:45:35Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Injured Reserve"
     },
     "BAL|johnjenkins": {
       "first": "2026-12-28T21:45:22Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Injured Reserve"
     },
     "BAL|keyonmartin": {
       "first": "2027-01-01T00:00:26Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Out"
     },
     "BAL|kylehamilton": {
       "first": "2026-12-27T20:15:21Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Out"
     },
     "BAL|lamarjackson": {
       "first": "2026-12-27T13:15:23Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Injured Reserve"
     },
     "BAL|marlonhumphrey": {
       "first": "2026-12-29T00:30:24Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Out"
     },
     "BAL|mikegreen": {
       "first": "2026-12-29T21:30:25Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Injured Reserve"
     },
     "BAL|rayshaunbenny": {
       "first": "2027-01-01T00:00:26Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Out"
     },
     "BAL|ronniestanley": {
       "first": "2026-12-30T00:45:29Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Out"
     },
     "BUF|daltonkincaid": {
       "first": "2026-12-26T06:00:31Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "BUF|dawsonknox": {
       "first": "2026-12-30T21:30:25Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "BUF|dewaynecarter": {
       "first": "2026-12-31T13:30:21Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "BUF|djmoore": {
       "first": "2026-12-26T04:00:28Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "BUF|greggaines": {
       "first": "2026-12-22T23:15:40Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Injured Reserve"
     },
     "BUF|gregrousseau": {
       "first": "2026-12-30T21:45:21Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "BUF|javonsolomon": {
       "first": "2026-12-30T21:45:21Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "BUF|joshuapalmer": {
       "first": "2026-12-02T19:45:17Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Injured Reserve"
     },
     "BUF|kelekilatu": {
       "first": "2026-12-16T00:45:21Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "BUF|landonjackson": {
       "first": "2026-12-20T02:00:33Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "BUF|zanedurant": {
       "first": "2026-12-23T01:45:21Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Injured Reserve"
     },
     "CAR|damienlewis": {
       "first": "2026-12-27T19:15:20Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Doubtful"
     },
     "CAR|darrenwaller": {
       "first": "2026-12-09T20:15:16Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "CAR|feleipefranks": {
       "first": "2026-12-16T20:15:20Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Injured Reserve"
     },
     "CAR|jayceehorn": {
       "first": "2026-12-09T20:30:21Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Injured Reserve"
     },
     "CAR|patrickjones": {
       "first": "2026-12-09T20:15:16Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "CAR|torricellisimpkins": {
       "first": "2026-12-30T23:45:21Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "CHI|buddyjohnson": {
       "first": "2026-12-22T21:00:28Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "CHI|camlewis": {
       "first": "2026-12-31T20:45:19Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "CHI|clarkphillips": {
       "first": "2026-12-16T00:45:21Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "CHI|cobybryant": {
       "first": "2026-12-24T20:15:23Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Injured Reserve"
     },
     "CHI|darnellwright": {
       "first": "2026-12-30T21:00:30Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "CHI|dillonthieneman": {
       "first": "2026-12-30T21:00:30Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "CHI|garrettbradbury": {
       "first": "2026-12-31T20:45:19Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "CHI|jonahjackson": {
       "first": "2026-12-25T20:30:26Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "CHI|kylemonangai": {
       "first": "2026-12-25T21:15:21Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Out"
     },
     "CHI|kylergordon": {
       "first": "2026-12-20T01:30:32Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Doubtful"
     },
     "CHI|samroush": {
       "first": "2026-12-30T21:00:30Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "CIN|brianparker": {
       "first": "2027-01-01T00:00:26Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Out"
     },
     "CIN|cashiushowell": {
       "first": "2026-12-27T20:00:32Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Injured Reserve"
     },
     "CIN|cedricjohnson": {
       "first": "2026-12-22T19:30:27Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Out"
     },
     "CIN|daltonrisner": {
       "first": "2026-12-29T00:39:19Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Out"
     },
     "CIN|daxhill": {
       "first": "2026-12-27T00:30:28Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Out"
     },
     "CIN|landonrobinson": {
       "first": "2027-01-01T00:00:26Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Out"
     },
     "CIN|shemarstewart": {
       "first": "2026-12-27T00:00:32Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Out"
     },
     "CIN|swayzebozeman": {
       "first": "2026-12-20T19:30:30Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Out"
     },
     "CLE|denzelboston": {
       "first": "2026-12-31T20:45:19Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "CLE|elgtonjenkins": {
       "first": "2026-12-30T21:15:21Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "CLE|emmanuelmcneilwarren": {
       "first": "2026-12-30T21:15:21Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "CLE|grantdelpit": {
       "first": "2026-12-30T21:15:21Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "CLE|jaredverse": {
       "first": "2026-12-30T21:15:21Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "CLE|maliekcollins": {
       "first": "2026-12-27T21:30:27Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Injured Reserve"
     },
     "CLE|masongraham": {
       "first": "2026-12-30T21:15:21Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "CLE|mekhiblackmon": {
       "first": "2026-12-31T20:45:19Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "CLE|mikehall": {
       "first": "2026-12-17T22:15:37Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "CLE|mylesharden": {
       "first": "2026-12-30T21:15:21Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "CLE|ronniehickman": {
       "first": "2026-12-30T21:15:21Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "CLE|tysoncampbell": {
       "first": "2026-12-20T20:14:27Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Doubtful"
     },
     "CLE|tytushoward": {
       "first": "2026-12-30T21:15:21Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "DAL|ameerspeed": {
       "first": "2026-12-31T22:00:27Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "DAL|ceedeelamb": {
       "first": "2026-12-28T04:45:21Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "DAL|jonathanmingo": {
       "first": "2026-12-30T18:45:23Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Injured Reserve"
     },
     "DAL|lukeschoonmaker": {
       "first": "2026-12-28T02:15:22Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Injured Reserve"
     },
     "DAL|malikhooker": {
       "first": "2026-12-27T23:59:52Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "DAL|otitoogbonnia": {
       "first": "2026-12-23T23:45:25Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "DAL|quinnenwilliams": {
       "first": "2026-12-30T22:15:24Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "DAL|shavonrevel": {
       "first": "2026-12-28T02:30:26Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Injured Reserve"
     },
     "DAL|tylergoodson": {
       "first": "2026-12-30T22:15:24Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "DAL|tylerguyton": {
       "first": "2026-12-30T22:15:24Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "DEN|alexsingleton": {
       "first": "2026-12-20T23:00:30Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Out"
     },
     "DEN|frankcrum": {
       "first": "2026-12-30T22:15:24Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Injured Reserve"
     },
     "DEN|jonahelliss": {
       "first": "2026-12-30T20:45:22Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Injured Reserve"
     },
     "DEN|jonathoncooper": {
       "first": "2026-12-13T20:45:16Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "DEN|nickgargiulo": {
       "first": "2026-12-31T01:30:27Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Out"
     },
     "DEN|saivionjones": {
       "first": "2026-12-31T01:45:21Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Injured Reserve"
     },
     "DET|brianbranch": {
       "first": "2026-12-29T03:15:21Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "DET|chrishubbard": {
       "first": "2026-12-29T02:45:22Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Out"
     },
     "DET|djwonnum": {
       "first": "2026-12-31T23:00:27Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "DET|jahmyrgibbs": {
       "first": "2026-12-31T22:15:20Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "DET|kelvinbeachum": {
       "first": "2026-12-30T22:45:21Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "DET|larryborom": {
       "first": "2026-12-30T22:45:21Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "DET|malcolmrodriguez": {
       "first": "2026-12-31T00:15:23Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Injured Reserve"
     },
     "DET|sionevaki": {
       "first": "2026-12-30T22:45:21Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "GB|aaronbanks": {
       "first": "2026-12-30T22:15:24Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Injured Reserve"
     },
     "GB|brandoncisse": {
       "first": "2026-12-14T01:45:17Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "GB|joshjacobs": {
       "first": "2026-12-31T22:15:20Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "GB|kamalhadden": {
       "first": "2026-12-22T22:15:23Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "GB|kevinzeitler": {
       "first": "2026-12-25T21:30:36Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "HOU|christianbarmore": {
       "first": "2026-12-31T23:00:27Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "HOU|dylanhorton": {
       "first": "2026-12-22T20:45:21Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Injured Reserve"
     },
     "HOU|edingram": {
       "first": "2026-12-13T20:45:16Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "HOU|henrytootoo": {
       "first": "2026-12-20T21:15:26Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "HOU|loganhall": {
       "first": "2026-12-31T23:00:27Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "HOU|marlinklein": {
       "first": "2026-12-13T19:54:36Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "HOU|nikkoremigio": {
       "first": "2026-12-31T23:00:27Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "HOU|tankdell": {
       "first": "2026-12-22T01:00:29Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "HOU|tommytogiai": {
       "first": "2026-12-22T01:00:29Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Out"
     },
     "HOU|woodymarks": {
       "first": "2026-12-31T19:30:40Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "IND|bernhardraimann": {
       "first": "2026-12-27T00:15:22Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Injured Reserve"
     },
     "IND|cjallen": {
       "first": "2026-12-20T19:15:22Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Injured Reserve"
     },
     "IND|justinwalley": {
       "first": "2026-12-20T18:45:26Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "IND|tanorbortolini": {
       "first": "2026-12-30T20:45:22Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "JAX|antoniojohnson": {
       "first": "2026-12-30T00:45:29Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "JAX|brianthomas": {
       "first": "2026-12-28T04:45:21Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Out"
     },
     "JAX|dennisgardeck": {
       "first": "2026-12-28T04:00:29Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Injured Reserve"
     },
     "JAX|jessiebates": {
       "first": "2026-12-28T04:00:29Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "JAX|lequintallen": {
       "first": "2026-12-20T19:15:22Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "JAX|travishunter": {
       "first": "2026-12-23T21:45:23Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "JAX|ventrellmiller": {
       "first": "2026-12-30T00:45:29Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "JAX|wyattmilum": {
       "first": "2026-12-30T00:45:29Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Out"
     },
     "KC|felixanudikeuzomah": {
       "first": "2026-12-22T04:15:21Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Out"
     },
     "KC|jadoncanady": {
       "first": "2026-12-28T01:00:31Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Out"
     },
     "KC|ljariussneed": {
       "first": "2026-12-29T22:07:57Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "KC|omarrnormanlott": {
       "first": "2026-11-29T18:21:13Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Out"
     },
     "KC|rmasonthomas": {
       "first": "2026-12-31T20:45:19Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "KC|tyquanthornton": {
       "first": "2026-12-30T15:45:24Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Injured Reserve"
     },
     "KC|xavierworthy": {
       "first": "2026-12-29T18:00:31Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Out"
     },
     "LAC|alecingold": {
       "first": "2026-12-30T16:30:27Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Injured Reserve"
     },
     "LAC|brenenthompson": {
       "first": "2026-12-30T16:15:22Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Injured Reserve"
     },
     "LAC|daiyanhenley": {
       "first": "2026-12-21T17:45:22Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Out"
     },
     "LAC|deaneleonard": {
       "first": "2026-12-29T22:00:28Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Injured Reserve"
     },
     "LAC|rashawnslater": {
       "first": "2026-12-30T00:45:29Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Injured Reserve"
     },
     "LAC|teairtart": {
       "first": "2026-12-27T20:45:22Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Injured Reserve"
     },
     "LAC|treharris": {
       "first": "2026-12-09T20:45:24Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "LAC|treylance": {
       "first": "2026-12-30T16:00:31Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Injured Reserve"
     },
     "LA|colbyparkinson": {
       "first": "2026-12-28T21:45:22Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "LA|davanteadams": {
       "first": "2026-12-06T17:45:17Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Injured Reserve"
     },
     "LA|emmanuelforbes": {
       "first": "2026-12-26T02:00:28Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "LA|mylesgarrett": {
       "first": "2026-12-30T22:30:31Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "LA|omarspeights": {
       "first": "2026-12-07T17:45:15Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Doubtful"
     },
     "LA|stetsonbennett": {
       "first": "2026-12-30T21:15:21Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Suspension"
     },
     "LV|folorunsofatukasi": {
       "first": "2026-12-30T23:15:21Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "LV|ianthomas": {
       "first": "2026-12-27T23:15:28Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "LV|jeremychinn": {
       "first": "2026-12-23T23:45:25Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "LV|maxxcrosby": {
       "first": "2026-12-21T19:30:25Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "LV|michaelmayer": {
       "first": "2026-12-23T23:15:21Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Injured Reserve"
     },
     "LV|mikewashington": {
       "first": "2026-12-27T23:00:33Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "LV|taronjohnson": {
       "first": "2026-12-27T22:00:29Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "LV|timkeenan": {
       "first": "2026-12-30T00:15:22Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Injured Reserve"
     },
     "LV|tylerlinderbaum": {
       "first": "2026-12-27T23:15:28Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Injured Reserve"
     },
     "MIA|jaylinsimpson": {
       "first": "2026-12-27T20:30:25Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Injured Reserve"
     },
     "MIA|malikwillis": {
       "first": "2026-12-28T18:00:34Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Injured Reserve"
     },
     "MIA|michaeltaaffe": {
       "first": "2026-12-30T22:00:30Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "MIN|borichter": {
       "first": "2026-12-30T21:45:21Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Injured Reserve"
     },
     "MIN|christiandarrisaw": {
       "first": "2026-12-31T21:45:17Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "MIN|deejaydallas": {
       "first": "2026-12-30T23:30:27Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "MIN|jalenredmond": {
       "first": "2026-12-30T19:30:31Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "MIN|jamespierre": {
       "first": "2026-12-21T20:45:25Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "MIN|josholiver": {
       "first": "2026-12-31T00:30:28Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Injured Reserve"
     },
     "MIN|kylevannoy": {
       "first": "2026-12-21T20:45:25Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "MIN|ryanvandemark": {
       "first": "2026-12-30T19:30:31Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "MIN|tyrioningramdawkins": {
       "first": "2026-12-30T23:30:27Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "MIN|zemaiahvaughn": {
       "first": "2026-12-30T19:30:31Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "NE|christianelliss": {
       "first": "2026-12-27T20:15:21Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "NE|corydurden": {
       "first": "2026-12-31T22:45:18Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "NE|dariusmuasau": {
       "first": "2026-12-27T20:15:21Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "NE|drakemaye": {
       "first": "2026-11-29T18:21:13Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Out"
     },
     "NE|ericgregory": {
       "first": "2026-12-31T22:45:18Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "NE|erickhunter": {
       "first": "2026-12-30T23:00:44Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "NE|kylewilliams": {
       "first": "2026-12-31T22:45:18Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "NE|morganmoses": {
       "first": "2026-12-30T23:00:44Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "NE|namdiobiazor": {
       "first": "2026-12-30T23:00:44Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "NE|rhamondrestevenson": {
       "first": "2026-12-30T20:00:31Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "NE|tommydevito": {
       "first": "2026-12-30T23:00:44Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "NE|treveyonhenderson": {
       "first": "2026-12-15T17:30:20Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Injured Reserve"
     },
     "NO|audricestime": {
       "first": "2026-12-30T22:30:31Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "NO|barionbrown": {
       "first": "2026-12-06T18:30:18Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "NO|davidedwards": {
       "first": "2026-12-30T22:30:31Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "NO|martinemerson": {
       "first": "2026-12-03T22:30:27Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Injured Reserve"
     },
     "NO|tylershough": {
       "first": "2026-11-30T20:00:34Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Injured Reserve"
     },
     "NYG|darnellmooney": {
       "first": "2026-12-31T22:15:20Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "NYG|dawuanesmoot": {
       "first": "2026-12-30T23:45:21Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "NYG|deontebanks": {
       "first": "2026-12-20T18:54:38Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "NYG|elijahcampbell": {
       "first": "2026-12-31T22:00:27Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "NYG|francismauigoa": {
       "first": "2026-12-30T23:45:21Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "NYG|gregnewsome": {
       "first": "2026-12-31T01:45:21Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Injured Reserve"
     },
     "NYG|jaxsondart": {
       "first": "2026-12-23T20:45:34Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Injured Reserve"
     },
     "NYG|jjmccarthy": {
       "first": "2026-12-29T04:45:23Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Out"
     },
     "NYG|jonrunyan": {
       "first": "2026-12-31T22:00:27Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "NYG|paulsonadebo": {
       "first": "2026-12-22T17:15:22Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "NYJ|dylanparham": {
       "first": "2026-12-20T21:45:19Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "NYJ|genosmith": {
       "first": "2026-12-27T19:00:39Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "NYJ|jordanmeredith": {
       "first": "2026-12-28T20:00:45Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Injured Reserve"
     },
     "PHI|dariuscooper": {
       "first": "2026-12-16T00:30:20Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "PHI|devontasmith": {
       "first": "2026-12-30T23:00:44Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "PHI|jalencarter": {
       "first": "2026-12-30T23:30:27Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "PHI|jeremiahtrotter": {
       "first": "2026-12-25T02:30:26Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Injured Reserve"
     },
     "PHI|jonathanjones": {
       "first": "2026-12-22T00:30:28Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "PHI|jordanmailata": {
       "first": "2026-12-30T23:30:27Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "PHI|kennymoore": {
       "first": "2026-12-30T23:45:21Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "PHI|landondickerson": {
       "first": "2026-12-30T23:30:27Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "PHI|marcusepps": {
       "first": "2026-12-30T23:30:27Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Injured Reserve"
     },
     "PHI|moroojomo": {
       "first": "2026-12-30T23:30:27Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "PHI|nolansmith": {
       "first": "2026-12-30T23:45:21Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "PHI|quinyonmitchell": {
       "first": "2026-12-30T23:30:27Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "PHI|willshipley": {
       "first": "2026-12-20T01:00:27Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "PIT|chrisboswell": {
       "first": "2026-12-30T22:00:30Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "PIT|jameldean": {
       "first": "2026-12-27T20:15:21Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "PIT|masonrudolph": {
       "first": "2026-12-21T03:00:29Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Out"
     },
     "PIT|nickherbig": {
       "first": "2026-12-30T22:00:30Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "PIT|patfreiermuth": {
       "first": "2026-12-23T22:45:21Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "PIT|roberttonyan": {
       "first": "2026-12-30T22:00:30Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "PIT|seanmurphybunting": {
       "first": "2026-12-15T04:00:30Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Injured Reserve"
     },
     "SEA|abrahamlucas": {
       "first": "2026-12-31T00:15:23Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "SEA|chrisstoll": {
       "first": "2026-12-30T22:15:24Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Injured Reserve"
     },
     "SEA|demarcuslawrence": {
       "first": "2026-12-31T00:15:23Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "SEA|georgeholani": {
       "first": "2026-12-22T00:30:28Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Injured Reserve"
     },
     "SEA|irvcharles": {
       "first": "2026-12-23T23:45:25Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "SEA|joshjobe": {
       "first": "2026-12-19T23:45:20Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "SEA|quentonnelson": {
       "first": "2026-12-31T00:15:23Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "SEA|zachcharbonnet": {
       "first": "2026-12-20T00:45:22Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "SF|christianmccaffrey": {
       "first": "2026-12-31T23:00:27Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Doubtful"
     },
     "SF|deebosamuel": {
       "first": "2026-12-18T05:15:15Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "SF|deommodorelenoir": {
       "first": "2026-12-14T16:00:32Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "SF|dezhaunstribling": {
       "first": "2026-12-18T20:45:22Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Injured Reserve"
     },
     "SF|dominickpuni": {
       "first": "2026-12-24T02:44:42Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "SF|jiayirbrown": {
       "first": "2026-12-29T00:45:23Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "SF|mikeevans": {
       "first": "2026-12-18T04:00:29Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "SF|mykelwilliams": {
       "first": "2026-12-29T00:45:23Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "SF|natehobbs": {
       "first": "2026-12-31T00:15:23Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "SF|renardogreen": {
       "first": "2026-12-31T23:45:30Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "SF|romelloheight": {
       "first": "2026-12-29T00:45:23Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Injured Reserve"
     },
     "SF|samokuayinonu": {
       "first": "2026-12-30T21:15:21Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Injured Reserve"
     },
     "SF|siranneal": {
       "first": "2026-12-31T00:15:23Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "SF|uptonstout": {
       "first": "2026-12-31T01:15:35Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "TB|antoinewinfield": {
       "first": "2026-11-29T18:21:13Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Injured Reserve"
     },
     "TB|buckyirving": {
       "first": "2026-12-16T14:00:25Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Out"
     },
     "TB|codymauch": {
       "first": "2027-01-01T00:45:34Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "TB|jacobparrish": {
       "first": "2026-12-27T20:00:32Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "TB|josiahtrotter": {
       "first": "2026-12-27T20:09:53Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Injured Reserve"
     },
     "TB|kennygainwell": {
       "first": "2026-12-28T16:45:23Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Injured Reserve"
     },
     "TEN|alontaetaylor": {
       "first": "2026-12-27T21:00:29Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Injured Reserve"
     },
     "TEN|carnelltate": {
       "first": "2026-12-20T18:45:26Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "TEN|cordaleflott": {
       "first": "2026-12-27T22:00:29Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "TEN|davidmartinrobinson": {
       "first": "2026-12-29T21:30:25Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Injured Reserve"
     },
     "TEN|johnfranklinmyers": {
       "first": "2026-12-20T20:30:27Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "TEN|kevinwinston": {
       "first": "2026-12-31T02:00:46Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "TEN|solomonthomas": {
       "first": "2026-12-30T21:30:25Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "TEN|trumanjones": {
       "first": "2026-12-06T18:45:15Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "WAS|brandoncoleman": {
       "first": "2026-12-29T23:45:24Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "WAS|charlesomenihu": {
       "first": "2026-12-10T21:45:18Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "WAS|deatrichwise": {
       "first": "2026-12-27T02:15:21Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Injured Reserve"
     },
     "WAS|lucaspatrick": {
       "first": "2026-12-29T23:45:24Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "WAS|percybutler": {
       "first": "2026-12-31T18:00:47Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Out"
     },
     "WAS|quanmartin": {
       "first": "2026-12-21T20:15:35Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Out"
     },
     "WAS|stefondiggs": {
       "first": "2026-12-29T23:45:24Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Questionable"
     },
     "WAS|treylonburks": {
       "first": "2026-12-21T20:30:28Z",
-      "last": "2027-01-01T01:00:28Z",
+      "last": "2027-01-01T01:15:30Z",
       "status": "Out"
     }
   },
-  "injury_fetch": "2027-01-01T01:00:28Z",
+  "injury_fetch": "2027-01-01T01:15:30Z",
   "low_credit_warned": false,
   "results_sent": [
     "2026-11-29",
